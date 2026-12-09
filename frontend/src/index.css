@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Chakra Petch", system-ui, sans-serif;
+  --font-sans: "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  --bg-void: #07080d;
+  --surface-felt: rgba(13, 17, 26, 0.86);
+  --surface-elevated: rgba(20, 26, 39, 0.92);
+  --crimson-mult: #ff2e5b;
+  --cobalt-chips: #22d3ee;
+  --amber-gold: #f5b942;
+  --emerald-win: #10e58a;
+  --ink-ivory: #f4efe6;
+  --ink-muted: #8a94a8;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  background-color: var(--bg-void);
+  color: var(--ink-ivory);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.panel-arcade {
+  background: linear-gradient(180deg, rgba(18, 22, 34, 0.92) 0%, rgba(10, 13, 21, 0.95) 100%);
+  border: 1px solid rgba(244, 239, 230, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 32px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(10px);
+}
+
+.crt-scanlines {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.22) 0px,
+      rgba(0, 0, 0, 0.22) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  mix-blend-mode: multiply;
+}
+
+.crt-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 52%,
+    rgba(4, 5, 10, 0.55) 85%,
+    rgba(2, 3, 7, 0.88) 100%
+  );
+}
+
+.card-stock {
+  background: linear-gradient(155deg, #fbf7ef 0%, #efe7d8 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 -2px 0 rgba(160, 146, 122, 0.45) inset,
+    0 12px 24px rgba(0, 0, 0, 0.52);
+}
+
+.btn-tactile {
+  transition: transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.btn-tactile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Custom slim scrollbars for modal interiors */
+.slim-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.slim-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+}
+.slim-scroll::-webkit-scrollbar-thumb {
+  background: rgba(244, 239, 230, 0.18);
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-tactile {
+    transition: opacity 150ms ease, background-color 150ms ease;
+  }
+}
