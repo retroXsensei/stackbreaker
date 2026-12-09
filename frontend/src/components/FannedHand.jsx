@@ -30,7 +30,7 @@ export const FannedHand = memo(function FannedHand({
   return (
     <div className="w-full flex flex-col items-center gap-3">
       {/* Fanned Cards Arc */}
-      <div className="w-full flex items-end justify-center pt-7 pb-3 min-h-[172px] xl:min-h-[196px]">
+      <div className="w-full flex items-end justify-center pt-6 pb-5 min-h-[168px] xl:min-h-[196px]">
         <AnimatePresence mode="popLayout">
           {hand.map((card, idx) => {
             const selPos = selectedIndices.indexOf(idx);

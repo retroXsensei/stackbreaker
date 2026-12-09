@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Volume2,
@@ -70,6 +70,7 @@ export default function App() {
   const [codexOpen, setCodexOpen] = useState(false);
   const [codexLoading, setCodexLoading] = useState(false);
   const [xrayOpen, setXrayOpen] = useState(false);
+  const [benchmarkLoading, setBenchmarkLoading] = useState(false);
   const [showMapInShop, setShowMapInShop] = useState(false);
 
   // Combat selection & sequential event animator state
@@ -441,6 +442,24 @@ export default function App() {
     [applyPayload, pulseAmbientEvents, showError]
   );
 
+  const handleRunBenchmark = useCallback(
+    async (size) => {
+      setBenchmarkLoading(true);
+      try {
+        const res = await api.runXrayBenchmark(size);
+        applyPayload(res);
+        pulseAmbientEvents(res.events);
+      } catch (err) {
+        showError(err);
+      } finally {
+        setBenchmarkLoading(false);
+      }
+    },
+    [applyPayload, pulseAmbientEvents, showError]
+  );
+
+  const handleCloseXray = useCallback(() => setXrayOpen(false), []);
+
   const handleToggleCard = useCallback((idx) => {
     setSelectedIndices((prev) => {
       if (prev.includes(idx)) return prev.filter((i) => i !== idx);
@@ -459,14 +478,18 @@ export default function App() {
     });
   }, []);
 
-  const mergedTelemetry = telemetry
-    ? {
-        ...telemetry,
-        sort: telemetry.sort || cachedSort,
-        codex: telemetry.codex || cachedCodex,
-        benchmark: telemetry.benchmark || cachedBenchmark,
-      }
-    : null;
+  const mergedTelemetry = useMemo(
+    () =>
+      telemetry
+        ? {
+            ...telemetry,
+            sort: telemetry.sort || cachedSort,
+            codex: telemetry.codex || cachedCodex,
+            benchmark: telemetry.benchmark || cachedBenchmark,
+          }
+        : null,
+    [telemetry, cachedSort, cachedCodex, cachedBenchmark]
+  );
 
   const effectivePhase = isAnimating
     ? 'COMBAT'
@@ -771,8 +794,15 @@ export default function App() {
 
       <XRayDrawer
         isOpen={xrayOpen}
-        onClose={() => setXrayOpen(false)}
+        onClose={handleCloseXray}
         telemetry={mergedTelemetry}
+        deckCount={gameState?.deckCount ?? 0}
+        discardCount={gameState?.discardCount ?? 0}
+        discardTop={gameState?.discardTop || []}
+        onSaveLeaderboard={handleSaveScore}
+        onRunBenchmark={handleRunBenchmark}
+        busy={busy}
+        benchmarkLoading={benchmarkLoading}
       />
     </div>
   );

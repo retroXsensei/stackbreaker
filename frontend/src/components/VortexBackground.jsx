@@ -11,7 +11,11 @@ const VERTEX_SHADER = /* glsl */ `
 `;
 
 const FRAGMENT_SHADER = /* glsl */ `
-  precision highp float;
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+  #else
+    precision mediump float;
+  #endif
 
   uniform float uTime;
   uniform float uIntensity;
@@ -85,6 +89,8 @@ const FRAGMENT_SHADER = /* glsl */ `
 
 function VortexPlane({ shaderSignalRef, isBoss }) {
   const size = useThree((s) => s.size);
+  const meshRef = useRef(null);
+  const geometryRef = useRef(null);
   const materialRef = useRef(null);
   const smoothIntensityRef = useRef(0.08);
   const smoothHeatRef = useRef(0.05);
@@ -101,6 +107,17 @@ function VortexPlane({ shaderSignalRef, isBoss }) {
     }),
     []
   );
+
+  useEffect(() => {
+    if (meshRef.current) {
+      meshRef.current.matrixAutoUpdate = false;
+      meshRef.current.updateMatrix();
+    }
+    return () => {
+      geometryRef.current?.dispose();
+      materialRef.current?.dispose();
+    };
+  }, []);
 
   useEffect(() => {
     uniforms.uResolution.value.set(size.width, size.height);
@@ -137,8 +154,8 @@ function VortexPlane({ shaderSignalRef, isBoss }) {
   });
 
   return (
-    <mesh frustumCulled={false}>
-      <planeGeometry args={[2, 2]} />
+    <mesh ref={meshRef} frustumCulled={false}>
+      <planeGeometry ref={geometryRef} args={[2, 2]} />
       <shaderMaterial
         ref={materialRef}
         vertexShader={VERTEX_SHADER}
@@ -169,6 +186,13 @@ export const VortexBackground = memo(function VortexBackground({
           powerPreference: 'high-performance',
         }}
         camera={{ position: [0, 0, 1], zoom: 1 }}
+        onCreated={({ gl }) => {
+          gl.domElement.addEventListener(
+            'webglcontextlost',
+            (e) => e.preventDefault(),
+            false
+          );
+        }}
       >
         <VortexPlane shaderSignalRef={shaderSignalRef} isBoss={isBoss} />
       </Canvas>

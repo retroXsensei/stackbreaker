@@ -18,8 +18,8 @@ export const PlayingCard = memo(function PlayingCard({
   const offset = index - mid;
 
   // Fan geometry: gentle Balatro arc
-  const fanRotate = offset * 3.2;
-  const fanDropY = offset * offset * 3.1;
+  const fanRotate = offset * 2.9;
+  const fanDropY = offset * offset * 2.1;
 
   // Spring-smoothed subtle 3D hover tilt
   const rawTiltX = useMotionValue(0);

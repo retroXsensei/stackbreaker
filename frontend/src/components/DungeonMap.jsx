@@ -221,6 +221,9 @@ export function DungeonMap({ mapGraph, availableMoves = [], onMoveNode, busy }) 
                 <g
                   key={node.id}
                   transform={`translate(${pos.x}, ${pos.y})`}
+                  role={isAvailable ? 'button' : undefined}
+                  aria-label={isAvailable ? `Enter ${node.label}` : undefined}
+                  tabIndex={isAvailable ? 0 : undefined}
                   onMouseEnter={() => setHoveredId(node.id)}
                   onMouseLeave={() => setHoveredId(null)}
                   onClick={() => {
@@ -229,27 +232,28 @@ export function DungeonMap({ mapGraph, availableMoves = [], onMoveNode, busy }) 
                       onMoveNode(node.id);
                     }
                   }}
+                  onKeyDown={(e) => {
+                    if ((e.key === 'Enter' || e.key === ' ') && isAvailable && !busy) {
+                      e.preventDefault();
+                      soundSynth.playButtonClick();
+                      onMoveNode(node.id);
+                    }
+                  }}
                   style={{ cursor: isAvailable && !busy ? 'pointer' : 'default' }}
                 >
-                  {/* Pulsing outer ring for legal next moves */}
+                  {/* Pulsing outer ring for legal next moves (fixed radius for rock-steady hitbox) */}
                   {isAvailable ? (
                     <circle
-                      r={r + 10}
+                      r={r + 9}
                       fill="none"
                       stroke={isOnBfs ? '#22d3ee' : '#f5b942'}
-                      strokeWidth="2"
+                      strokeWidth="2.4"
                       strokeOpacity="0.85"
                     >
                       <animate
-                        attributeName="r"
-                        values={`${r + 5};${r + 14};${r + 5}`}
-                        dur="1.7s"
-                        repeatCount="indefinite"
-                      />
-                      <animate
                         attributeName="stroke-opacity"
-                        values="0.9;0.15;0.9"
-                        dur="1.7s"
+                        values="0.95;0.2;0.95"
+                        dur="1.6s"
                         repeatCount="indefinite"
                       />
                     </circle>

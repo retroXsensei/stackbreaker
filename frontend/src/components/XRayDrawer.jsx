@@ -1,93 +1,154 @@
-import React from 'react';
+import React, { memo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Cpu, X, Layers } from 'lucide-react';
+import { Cpu, X, Layers, Link2, GitFork, Network, Gauge } from 'lucide-react';
+import { ExpressionStackTab } from './xray/ExpressionStackTab';
+import { LinkedStructuresTab } from './xray/LinkedStructuresTab';
+import { TreesHeapsTab } from './xray/TreesHeapsTab';
+import { GraphHashTab } from './xray/GraphHashTab';
+import { SortLabTab } from './xray/SortLabTab';
+import { soundSynth } from '../audio/synth';
 
-export function XRayDrawer({ isOpen, onClose, telemetry }) {
-  const channels = [
-    { key: 'expressionTrace', title: 'Expression Stacks (Infix/Postfix/Prefix)', ready: Boolean(telemetry?.expressionTrace?.available) },
-    { key: 'relicList', title: 'Relic Doubly Linked List', meta: `${telemetry?.relicList?.size ?? 0} nodes` },
-    { key: 'mapGraph', title: 'Dungeon Graph (BFS / DFS)', meta: `${telemetry?.mapGraph?.nodes?.length ?? 0} rooms` },
-    { key: 'bossWheel', title: 'Boss Circular Linked List Wheel', meta: telemetry?.bossWheel?.active ? 'ACTIVE' : 'IDLE' },
-    { key: 'priorityIntents', title: 'Boss Priority Queue Intents', meta: `${telemetry?.priorityIntents?.length ?? 0} queued` },
-    { key: 'avlTree', title: 'Leaderboard AVL Tree', meta: `${telemetry?.avlTree?.size ?? 0} nodes · h=${telemetry?.avlTree?.height ?? 0}` },
-    { key: 'hashTable', title: 'Poker Hand Hash Table (11 buckets)', meta: `${telemetry?.hashTable?.collisionCount ?? 0} collisions` },
-    { key: 'heaps', title: 'Best / Worst Hand Max & Min Heaps', meta: `${telemetry?.maxHeap?.size ?? 0} recorded` },
-    { key: 'sort', title: 'Hand Sort Telemetry (Merge / Quick)', meta: telemetry?.sort ? `${telemetry.sort.algo} (${telemetry.sort.comparisons} cmp)` : 'awaiting sort' },
-    { key: 'codex', title: 'Codex Binary Search Tree', meta: telemetry?.codex ? `${telemetry.codex.mode} (${telemetry.codex.size})` : 'open codex' },
-    { key: 'benchmark', title: '5-Sort Benchmark Suite', meta: telemetry?.benchmark ? `n=${telemetry.benchmark.size}` : 'Phase 4' },
-  ];
+const TABS = [
+  { id: 'stack', label: 'Stack', icon: Layers },
+  { id: 'linked', label: 'Linked', icon: Link2 },
+  { id: 'trees', label: 'Trees', icon: GitFork },
+  { id: 'graph', label: 'Graph & Hash', icon: Network },
+  { id: 'sort', label: 'Sort Lab', icon: Gauge },
+];
+
+export const XRayDrawer = memo(function XRayDrawer({
+  isOpen,
+  onClose,
+  telemetry,
+  deckCount,
+  discardCount,
+  discardTop,
+  onSaveLeaderboard,
+  onRunBenchmark,
+  busy,
+  benchmarkLoading,
+}) {
+  const [activeTab, setActiveTab] = useState('stack');
 
   return (
     <AnimatePresence>
       {isOpen ? (
-        <>
-          <motion.div
-            key="xray-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
-            onClick={onClose}
-            className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px]"
-          />
-          <motion.aside
-            key="xray-panel"
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
-            className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-[440px] panel-arcade border-l border-[#22d3ee]/30 flex flex-col"
+        <motion.aside
+          key="xray-panel"
+          initial={{ x: '100%' }}
+          animate={{ x: 0 }}
+          exit={{ x: '100%' }}
+          transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
+          aria-label="DSA X-Ray Viva Inspector"
+          className="fixed top-12 right-0 bottom-0 z-40 w-[46vw] min-w-[500px] max-w-[820px] bg-[#090d17]/92 backdrop-blur-xl border-l border-[#22d3ee]/40 shadow-[-16px_0_48px_rgba(0,0,0,0.72)] flex flex-col"
+        >
+          {/* Drawer Header */}
+          <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-[#22d3ee]/16 border border-[#22d3ee]/50 flex items-center justify-center text-[#22d3ee] shrink-0">
+                <Cpu className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-display font-bold text-sm text-[#f4efe6] tracking-wide truncate">
+                  DSA X-RAY VIVA INSPECTOR
+                </h2>
+                <p className="text-[11px] font-mono-num text-[#67e8f9] truncate">
+                  Live C++17 Telemetry · Game stays playable on the left
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-tactile w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 flex items-center justify-center text-slate-200 cursor-pointer shrink-0"
+              aria-label="Close X-Ray Drawer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* 5-Tab Navigation Bar */}
+          <div
+            role="tablist"
+            aria-label="DSA telemetry sections"
+            className="px-3 py-2 border-b border-white/10 bg-[#060911]/75 flex items-center gap-1 shrink-0"
           >
-            <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#22d3ee]/15 border border-[#22d3ee]/45 flex items-center justify-center text-[#22d3ee]">
-                  <Cpu className="w-4 h-4" />
-                </div>
-                <div>
-                  <h2 className="font-display font-bold text-base text-[#f4efe6] tracking-wide">
-                    DSA X-RAY DRAWER
-                  </h2>
-                  <p className="text-[11px] font-mono-num text-[#22d3ee]">
-                    Phase 4 Visualizer Dock · Press TAB to toggle
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={onClose}
-                className="btn-tactile w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center text-slate-300 cursor-pointer"
-                aria-label="Close X-Ray Drawer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-4 flex-1 overflow-y-auto slim-scroll space-y-2.5">
-              <div className="rounded-xl p-3.5 bg-[#22d3ee]/[0.08] border border-[#22d3ee]/30 text-xs text-[#bae6fd] leading-relaxed">
-                Live C++ telemetry stream is connected and cached. Full interactive tree, stack, hash-chain, and 5-sort benchmark visualizers mount here in Phase 4.
-              </div>
-
-              {channels.map((ch) => (
-                <div
-                  key={ch.key}
-                  className="rounded-lg px-3.5 py-2.5 bg-white/[0.03] border border-white/10 flex items-center justify-between gap-2"
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  role="tab"
+                  aria-selected={active}
+                  type="button"
+                  onClick={() => {
+                    soundSynth.playButtonClick();
+                    setActiveTab(tab.id);
+                  }}
+                  className={`relative flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    active ? 'text-[#060911]' : 'text-[#94a3b8] hover:text-[#f4efe6]'
+                  }`}
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Layers className="w-3.5 h-3.5 text-[#22d3ee] shrink-0" />
-                    <span className="text-xs font-medium text-[#f4efe6] truncate">
-                      {ch.title}
-                    </span>
-                  </div>
-                  <span className="text-[11px] font-mono-num text-[#10e58a] shrink-0">
-                    {ch.meta ?? (ch.ready ? 'READY' : 'IDLE')}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </motion.aside>
-        </>
+                  {active ? (
+                    <motion.span
+                      layoutId="xray-active-tab"
+                      className="absolute inset-0 rounded-lg bg-[#22d3ee] shadow-[0_0_16px_rgba(34,211,238,0.4)]"
+                      transition={{ type: 'spring', stiffness: 440, damping: 32 }}
+                    />
+                  ) : null}
+                  <Icon className="w-3.5 h-3.5 relative z-10 shrink-0" />
+                  <span className="relative z-10 truncate">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Active Tab Content */}
+          <div className="flex-1 min-h-0 overflow-y-auto slim-scroll p-4">
+            {activeTab === 'stack' ? (
+              <ExpressionStackTab expressionTrace={telemetry?.expressionTrace} />
+            ) : null}
+
+            {activeTab === 'linked' ? (
+              <LinkedStructuresTab
+                relicList={telemetry?.relicList}
+                bossWheel={telemetry?.bossWheel}
+                deckCount={deckCount}
+                discardCount={discardCount}
+                discardTop={discardTop}
+              />
+            ) : null}
+
+            {activeTab === 'trees' ? (
+              <TreesHeapsTab
+                avlTree={telemetry?.avlTree}
+                maxHeap={telemetry?.maxHeap}
+                minHeap={telemetry?.minHeap}
+                onSaveLeaderboard={onSaveLeaderboard}
+                busy={busy}
+              />
+            ) : null}
+
+            {activeTab === 'graph' ? (
+              <GraphHashTab
+                mapGraph={telemetry?.mapGraph}
+                hashTable={telemetry?.hashTable}
+              />
+            ) : null}
+
+            {activeTab === 'sort' ? (
+              <SortLabTab
+                benchmark={telemetry?.benchmark}
+                lastHandSort={telemetry?.sort}
+                onRunBenchmark={onRunBenchmark}
+                loading={benchmarkLoading}
+              />
+            ) : null}
+          </div>
+        </motion.aside>
       ) : null}
     </AnimatePresence>
   );
-}
+});
