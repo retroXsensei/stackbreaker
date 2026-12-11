@@ -697,6 +697,59 @@ void testHeaps() {
     CHECK(copy.size() == 7 && copy.peek() == 5);
 }
 
+void testHeapRemoveNeedsSiftUp() {
+    MaxHeap<int> mx;
+    int maxVals[] = {100, 50, 90, 10, 20, 80, 85};
+    for (int i = 0; i < 7; i++) mx.insert(maxVals[i]);
+    CHECK(mx.dump()[4] == 20 && mx.dump()[6] == 85);
+    CHECK(mx.removeValue(20));
+    CHECK(mx.isValid());
+    CHECK(mx.peek() == 100 && mx.dump()[1] == 85 && mx.size() == 6);
+
+    MinHeap<int> mn;
+    int minVals[] = {1, 50, 10, 60, 70, 15, 12};
+    for (int i = 0; i < 7; i++) mn.insert(minVals[i]);
+    CHECK(mn.dump()[4] == 70 && mn.dump()[6] == 12);
+    CHECK(mn.removeValue(70));
+    CHECK(mn.isValid());
+    CHECK(mn.peek() == 1 && mn.dump()[1] == 12 && mn.size() == 6);
+}
+
+void testSelfAssignment() {
+    DoublyLinkedList<int> dll;
+    for (int i = 1; i <= 3; i++) dll.insertTail(i);
+    DoublyLinkedList<int>& dllAlias = dll;
+    dll = dllAlias;
+    CHECK(dll.size() == 3 && dll.getAt(0) == 1 && dll.getAt(2) == 3);
+    CHECK(dll.headNode()->prev == nullptr && dll.tailNode()->next == nullptr);
+
+    SinglyLinkedList<int> sll;
+    for (int i = 1; i <= 3; i++) sll.insertTail(i);
+    SinglyLinkedList<int>& sllAlias = sll;
+    sll = sllAlias;
+    CHECK(sll.size() == 3 && sll.getAt(2) == 3);
+
+    CircularLinkedList<int> ring;
+    for (int i = 1; i <= 3; i++) ring.add(i);
+    ring.rotateNext();
+    CircularLinkedList<int>& ringAlias = ring;
+    ring = ringAlias;
+    CHECK(ring.size() == 3 && ring.current() == 2);
+
+    LinkedStack<int> stack;
+    stack.push(4);
+    stack.push(9);
+    LinkedStack<int>& stackAlias = stack;
+    stack = stackAlias;
+    CHECK(stack.size() == 2 && stack.peek() == 9);
+
+    AVLTree<int> tree;
+    for (int i = 1; i <= 5; i++) tree.insert(i);
+    AVLTree<int>& treeAlias = tree;
+    tree = treeAlias;
+    CHECK(tree.size() == 5 && tree.contains(5) && tree.height() == 3);
+}
+
 void testGraph() {
     Graph g;
     int a = g.addNode("A");
@@ -783,6 +836,15 @@ void testGraph() {
     DynamicArray<int> back = g.bfsShortestPath(d, a);
     int expectBack[] = {3, 4, 0};
     CHECK(matches(back, expectBack, 3));
+
+    g.clear();
+    CHECK(g.nodeCount() == 0 && g.edgeCount() == 0);
+    int fresh = g.addNode("Fresh");
+    int next = g.addNode("Next");
+    CHECK(fresh == 0 && next == 1);
+    CHECK(g.addEdge(fresh, next));
+    CHECK(g.edgeCount() == 1 && g.neighbors(fresh).size() == 1);
+    CHECK(g.dfsReachable(fresh, next) && !g.dfsReachable(next, fresh));
 }
 
 void testHashTable() {
@@ -869,6 +931,8 @@ int main() {
     testBinarySearchTree();
     testAVLTree();
     testHeaps();
+    testHeapRemoveNeedsSiftUp();
+    testSelfAssignment();
     testGraph();
     testHashTable();
     cout << "passed=" << passed << " failed=" << failed << endl;

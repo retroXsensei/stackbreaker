@@ -2,6 +2,7 @@
 #define STACKBREAKER_MODELS_H
 
 #include <string>
+#include "dsa/DynamicArray.h"
 
 using namespace std;
 
@@ -9,6 +10,7 @@ struct Card {
     int id = -1;
     int rank = 0;
     int suit = 0;
+    string enhancement = "NONE";
 
     bool operator==(const Card& other) const { return id == other.id; }
     bool operator!=(const Card& other) const { return id != other.id; }
@@ -35,6 +37,7 @@ struct RoomNode {
     string type;
     string label;
     int layer = 0;
+    int riskTier = 0;
 
     bool operator==(const RoomNode& other) const { return id == other.id; }
 };
@@ -57,6 +60,7 @@ struct Debuff {
     string description;
     int suit = -1;
     bool faces = false;
+    bool oddRanks = false;
 
     bool operator==(const Debuff& other) const { return id == other.id; }
 };
@@ -71,15 +75,89 @@ struct Intent {
     bool operator==(const Intent& other) const { return id == other.id; }
 };
 
+struct Enemy {
+    string name;
+    string archetype;
+    string subtitle;
+    int hp = 0;
+    int maxHp = 0;
+    int armor = 0;
+    int enrage = 0;
+    int act = 1;
+    string tier;
+};
+
+struct HandPreview {
+    bool valid = false;
+    string handName;
+    long long basePower = 0;
+    long long strikeDamage = 0;
+    long long guardShield = 0;
+    long long guardCounter = 0;
+    int bonusSpadeDmg = 0;
+    int bonusClubShield = 0;
+    int bonusHeartHeal = 0;
+    int bonusDiamondGold = 0;
+    int glitchCount = 0;
+    bool sortedBonusActive = false;
+    string infix;
+};
+
 struct ShopItem {
     int id = -1;
     string kind;
     string name;
     int cost = 0;
     int relicId = -1;
+    Card card;
     string description;
 
     bool operator==(const ShopItem& other) const { return id == other.id; }
+};
+
+struct RewardOption {
+    int id = -1;
+    string kind;
+    string name;
+    string description;
+    Card card;
+    Relic relic;
+    int goldAmount = 0;
+};
+
+struct RewardOffer {
+    bool active = false;
+    string sourceTitle;
+    int goldEarned = 0;
+    bool actCleared = false;
+    int nextAct = 1;
+    int skipBonusGold = 0;
+    int skipBonusHp = 0;
+    DynamicArray<RewardOption> options;
+};
+
+struct EventChoice {
+    int id = 0;
+    string label;
+    string description;
+    string outcomeHint;
+};
+
+struct EventEncounter {
+    bool active = false;
+    int eventId = -1;
+    string title;
+    string flavor;
+    DynamicArray<EventChoice> choices;
+    bool resolved = false;
+    string resolutionText;
+};
+
+struct CampfireState {
+    bool active = false;
+    int healAmount = 0;
+    bool used = false;
+    string resultText;
 };
 
 struct CodexEntry {
@@ -156,6 +234,7 @@ inline string suitName(int suit) {
     if (suit == 1) return "HEARTS";
     if (suit == 2) return "DIAMONDS";
     if (suit == 3) return "CLUBS";
+    if (suit == 4) return "CURSE";
     return "NONE";
 }
 
@@ -164,10 +243,12 @@ inline string suitLetter(int suit) {
     if (suit == 1) return "H";
     if (suit == 2) return "D";
     if (suit == 3) return "C";
+    if (suit == 4) return "X";
     return "?";
 }
 
 inline string rankLabel(int rank) {
+    if (rank == 0) return "ERR";
     if (rank == 11) return "J";
     if (rank == 12) return "Q";
     if (rank == 13) return "K";
@@ -175,14 +256,24 @@ inline string rankLabel(int rank) {
     return to_string(rank);
 }
 
-inline string cardLabel(const Card& card) { return rankLabel(card.rank) + suitLetter(card.suit); }
+inline string cardLabel(const Card& card) {
+    if (card.enhancement == "GLITCH" || card.suit == 4) return "GLITCH";
+    return rankLabel(card.rank) + suitLetter(card.suit);
+}
 
 inline int cardChips(const Card& card) {
-    if (card.rank == 14) return 11;
-    if (card.rank >= 10) return 10;
-    return card.rank;
+    if (card.enhancement == "GLITCH" || card.suit == 4) return 0;
+    int base = card.rank;
+    if (card.rank == 14) base = 11;
+    else if (card.rank >= 10) base = 10;
+    if (card.enhancement == "REINFORCED") base += 8;
+    else if (card.enhancement == "FOIL") base += 12;
+    else if (card.enhancement == "VAMPIRIC") base += 4;
+    return base;
 }
 
 inline bool isFaceCard(const Card& card) { return card.rank >= 11 && card.rank <= 13; }
+
+inline bool isGlitchCard(const Card& card) { return card.enhancement == "GLITCH" || card.suit == 4; }
 
 #endif

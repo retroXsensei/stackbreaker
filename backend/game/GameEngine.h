@@ -40,14 +40,20 @@ struct CombatView {
     int nodeId = -1;
     string nodeType;
     bool isBoss = false;
+    bool isElite = false;
+    Enemy enemy;
     long long targetScore = 0;
     long long roundScore = 0;
     int handsLeft = 0;
     int discardsLeft = 0;
     int round = 0;
+    bool sortedThisTurn = false;
+    int diamondGoldEarned = 0;
 };
 
 struct MapView {
+    int act = 1;
+    int maxActs = 3;
     DynamicArray<RoomNode> nodes;
     DynamicArray<MapEdge> edges;
     DynamicArray<bool> reachableToBoss;
@@ -59,6 +65,7 @@ struct MapView {
     bool bfsFound = false;
     DynamicArray<int> bfsShortestPath;
     DynamicArray<int> bfsVisitOrder;
+    int minFightsToBoss = 0;
 };
 
 struct AvlView {
@@ -114,24 +121,42 @@ public:
     ActionResult refresh();
     ActionResult moveTo(int nodeId);
     ActionResult sortHand(const string& by, const string& algo);
-    ActionResult playHand(const DynamicArray<int>& indices);
+    ActionResult playHand(const DynamicArray<int>& indices, const string& stance = "STRIKE");
+    ActionResult previewHand(const DynamicArray<int>& indices, HandPreview& out) const;
     ActionResult discardCards(const DynamicArray<int>& indices);
+    ActionResult holdPush(int index);
+    ActionResult holdPop();
     ActionResult swapRelics(int indexA, int indexB);
     ActionResult buy(int slot);
+    ActionResult shopPrune(int cardId);
+    ActionResult claimReward(int choice, bool skip);
+    ActionResult campfireAction(const string& action, int cardId);
+    ActionResult chooseEvent(int choice);
+    ActionResult leaveEvent();
     ActionResult saveScore(const string& name, long long score);
     ActionResult traverseCodex(const string& mode);
     ActionResult runSortBenchmark(int size);
 
     int runId() const { return currentRunId; }
+    long long runSeed() const { return currentSeed; }
     const string& playerName() const { return player; }
     const string& phase() const { return phaseName; }
+    int act() const { return currentAct; }
+    int maxActs() const { return 3; }
+    int playerHp() const { return hp; }
+    int playerMaxHp() const { return maxHp; }
+    int playerShield() const { return shield; }
     int gold() const { return goldCount; }
     long long runScore() const { return totalScore; }
     int currentNodeId() const { return currentNode; }
     int relicLimit() const;
     int handLimit() const;
+    int maxHandLimit() const;
+    int holdLimit() const;
+    int shopPruneCost() const;
     int bonusHands() const { return extraHands; }
     int bonusDiscards() const { return extraDiscards; }
+    int roomsCleared() const { return clearedCount; }
     CombatView combat() const;
     bool hasNextIntent() const;
     Intent nextIntent() const;
@@ -139,12 +164,18 @@ public:
     Debuff activeDebuff() const;
     DynamicArray<int> availableMoves() const;
     const DynamicArray<Card>& hand() const { return handCards; }
+    DynamicArray<Card> holdStackCards() const { return holdStack.dumpTopN(3); }
+    DynamicArray<Card> masterDeckCards() const;
+    int masterDeckCount() const { return masterDeck.size(); }
     int deckCount() const { return drawDeck.size(); }
     int discardCount() const { return discardPile.size(); }
     DynamicArray<Card> discardTop(int n) const { return discardPile.dumpTopN(n); }
     DynamicArray<DllLink<Relic>> relicLinks() const { return relics.linkDump(); }
     bool shopOpen() const { return phaseName == "SHOP"; }
     DynamicArray<ShopItem> shopItems() const { return shopStock.dump(); }
+    const RewardOffer& rewardOffer() const { return reward; }
+    const EventEncounter& eventEncounter() const { return currentEvent; }
+    const CampfireState& campfireState() const { return campfire; }
     bool hasLastHand() const { return lastHandAvailable; }
     const PlayedHand& lastHand() const { return lastPlayed; }
 
@@ -170,17 +201,26 @@ private:
     int nextLeaderId;
 
     int currentRunId;
+    long long currentSeed;
     string player;
     string phaseName;
+    int currentAct;
+    int hp;
+    int maxHp;
+    int shield;
     int goldCount;
     long long totalScore;
     int extraHands;
     int extraDiscards;
+    int clearedCount;
+    int nextCardId;
     unsigned long long rngState;
 
+    SinglyLinkedList<Card> masterDeck;
     SinglyLinkedList<Card> drawDeck;
     DynamicArray<Card> handCards;
     LinkedStack<Card> discardPile;
+    LinkedStack<Card> holdStack;
     DoublyLinkedList<Relic> relics;
 
     Graph floorMap;
@@ -193,11 +233,14 @@ private:
 
     bool combatActive;
     int combatNode;
+    Enemy activeEnemy;
     long long targetScore;
     long long roundScore;
     int handsLeft;
     int discardsLeft;
     int combatRound;
+    bool sortedThisTurn;
+    int diamondGoldThisCombat;
 
     CircularLinkedList<Debuff> debuffWheel;
     PriorityQueue<Intent> intents;
@@ -205,8 +248,11 @@ private:
 
     CircularQueue<ShopItem> shopStock;
     int nextShopItemId;
-    int shopCursor;
-    int consumableToggle;
+    bool shopPrunedHere;
+
+    RewardOffer reward;
+    EventEncounter currentEvent;
+    CampfireState campfire;
 
     MaxHeap<PlayedHand> bestHands;
     MinHeap<PlayedHand> worstHands;
@@ -225,7 +271,9 @@ private:
     void seedRelicCatalog();
     void seedCodex();
     void seedLeaderboard();
-    void buildFloorMap();
+    void buildActMap(int actNum);
+    void generateActLayout(int actNum);
+    int minFightsToBoss(int from) const;
     void resetRun();
     void beginAction();
 
@@ -239,26 +287,43 @@ private:
     void emit(const string& type, const string& op, int sourceIndex, const string& label, long long deltaChips,
               long long deltaMult, long long deltaScore, long long running, double intensity);
 
-    void buildDeck();
+    void seedMasterDeck();
+    void buildCombatDeck();
+    void reshuffleDiscardIntoDeck();
+    void drawCards(int count);
     void drawToLimit();
     DynamicArray<int> descendingIndices(const DynamicArray<int>& indices) const;
     void removeFromHand(const DynamicArray<int>& indices);
+    Card makeEnhancedCard(const string& enhancement);
+    Card makeGlitchCard();
 
     void startCombat(const RoomNode& room);
     void endCombat();
-    void setupBoss();
-    void runBossTurn();
+    void setupEnemyForRoom(const RoomNode& room);
+    void setupDebuffWheel(int count);
+    void setupEnemyIntents(const Enemy& enemy);
+    string describeIntent(const Intent& intent) const;
+    void escalateIntents();
+    void runEnemyTurn();
     void applyIntent(const Intent& intent);
+    void openRewardOffer(const string& sourceTitle, int goldEarned, bool isEliteOrBoss, bool actCleared);
+    void openCampfire();
+    void openMysteryEvent();
+    void beginTurnShield();
 
     string detectHand(const DynamicArray<Card>& cards) const;
     bool isDebuffed(const Card& card) const;
     bool ownsRelic(int relicId) const;
+    int relicValueByEffect(const string& effect) const;
     bool stockHasRelic(int relicId) const;
     ShopItem makeShopItem();
     void restockShop();
+    void refreshShopStock();
 
     Relic relicById(int relicId) const;
     double comboIntensity(long long score) const;
+    void evaluateSelection(const DynamicArray<int>& indices, DynamicArray<ScoreEvent>* outEvents, HandPreview& out,
+                           string& outInfix, long long& outFinalChips, long long& outFinalMult) const;
 };
 
 #endif

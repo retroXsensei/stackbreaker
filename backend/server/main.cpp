@@ -23,7 +23,9 @@ static json cardJson(const Card& card) {
                 {"rankLabel", rankLabel(card.rank)},
                 {"suit", suitName(card.suit)},
                 {"label", cardLabel(card)},
-                {"chips", cardChips(card)}};
+                {"chips", cardChips(card)},
+                {"enhancement", card.enhancement},
+                {"isGlitch", isGlitchCard(card)}};
 }
 
 static json cardsJson(const DynamicArray<Card>& cards) {
@@ -53,7 +55,8 @@ static json debuffJson(const Debuff& debuff) {
                 {"name", debuff.name},
                 {"description", debuff.description},
                 {"suit", debuff.suit >= 0 ? json(suitName(debuff.suit)) : json(nullptr)},
-                {"faces", debuff.faces}};
+                {"faces", debuff.faces},
+                {"oddRanks", debuff.oddRanks}};
 }
 
 static json intentJson(const Intent& intent) {
@@ -64,13 +67,92 @@ static json intentJson(const Intent& intent) {
                 {"value", intent.value}};
 }
 
+static json enemyJson(const Enemy& enemy) {
+    return json{{"name", enemy.name},
+                {"archetype", enemy.archetype},
+                {"subtitle", enemy.subtitle},
+                {"hp", enemy.hp},
+                {"maxHp", enemy.maxHp},
+                {"armor", enemy.armor},
+                {"enrage", enemy.enrage},
+                {"act", enemy.act},
+                {"tier", enemy.tier}};
+}
+
+static json previewJson(const HandPreview& p) {
+    return json{{"valid", p.valid},
+                {"handName", p.handName},
+                {"basePower", p.basePower},
+                {"strikeDamage", p.strikeDamage},
+                {"guardShield", p.guardShield},
+                {"guardCounter", p.guardCounter},
+                {"bonusSpadeDmg", p.bonusSpadeDmg},
+                {"bonusClubShield", p.bonusClubShield},
+                {"bonusHeartHeal", p.bonusHeartHeal},
+                {"bonusDiamondGold", p.bonusDiamondGold},
+                {"glitchCount", p.glitchCount},
+                {"sortedBonusActive", p.sortedBonusActive},
+                {"infix", p.infix}};
+}
+
 static json shopItemJson(const ShopItem& item) {
     return json{{"id", item.id},
                 {"kind", item.kind},
                 {"name", item.name},
                 {"cost", item.cost},
                 {"relicId", item.relicId >= 0 ? json(item.relicId) : json(nullptr)},
+                {"card", item.kind == "CARD" ? cardJson(item.card) : json(nullptr)},
                 {"description", item.description}};
+}
+
+static json rewardOptionJson(const RewardOption& opt) {
+    return json{{"id", opt.id},
+                {"kind", opt.kind},
+                {"name", opt.name},
+                {"description", opt.description},
+                {"card", opt.kind == "CARD" ? cardJson(opt.card) : json(nullptr)},
+                {"relic", opt.kind == "RELIC" ? relicJson(opt.relic) : json(nullptr)},
+                {"goldAmount", opt.goldAmount}};
+}
+
+static json rewardJson(const RewardOffer& r) {
+    if (!r.active) return json(nullptr);
+    json opts = json::array();
+    for (int i = 0; i < r.options.size(); i++) opts.push_back(rewardOptionJson(r.options[i]));
+    return json{{"active", r.active},
+                {"sourceTitle", r.sourceTitle},
+                {"goldEarned", r.goldEarned},
+                {"actCleared", r.actCleared},
+                {"nextAct", r.nextAct},
+                {"skipBonusGold", r.skipBonusGold},
+                {"skipBonusHp", r.skipBonusHp},
+                {"options", opts}};
+}
+
+static json eventEncounterJson(const EventEncounter& ev) {
+    if (!ev.active) return json(nullptr);
+    json choices = json::array();
+    for (int i = 0; i < ev.choices.size(); i++) {
+        choices.push_back(json{{"id", ev.choices[i].id},
+                               {"label", ev.choices[i].label},
+                               {"description", ev.choices[i].description},
+                               {"outcomeHint", ev.choices[i].outcomeHint}});
+    }
+    return json{{"active", ev.active},
+                {"eventId", ev.eventId},
+                {"title", ev.title},
+                {"flavor", ev.flavor},
+                {"choices", choices},
+                {"resolved", ev.resolved},
+                {"resolutionText", ev.resolutionText}};
+}
+
+static json campfireJson(const CampfireState& c) {
+    if (!c.active) return json(nullptr);
+    return json{{"active", c.active},
+                {"healAmount", c.healAmount},
+                {"used", c.used},
+                {"resultText", c.resultText}};
 }
 
 static json playedHandJson(const PlayedHand& hand) {
@@ -117,11 +199,15 @@ static json stateJson() {
         combatJson = json{{"nodeId", combat.nodeId},
                           {"nodeType", combat.nodeType},
                           {"isBoss", combat.isBoss},
+                          {"isElite", combat.isElite},
+                          {"enemy", enemyJson(combat.enemy)},
                           {"targetScore", combat.targetScore},
                           {"roundScore", combat.roundScore},
                           {"handsLeft", combat.handsLeft},
                           {"discardsLeft", combat.discardsLeft},
                           {"round", combat.round},
+                          {"sortedThisTurn", combat.sortedThisTurn},
+                          {"diamondGoldEarned", combat.diamondGoldEarned},
                           {"activeDebuff", engine.hasActiveDebuff() ? debuffJson(engine.activeDebuff()) : json(nullptr)},
                           {"nextIntent", engine.hasNextIntent() ? intentJson(engine.nextIntent()) : json(nullptr)}};
     }
@@ -132,15 +218,27 @@ static json stateJson() {
     json shopItems = json::array();
     for (int i = 0; i < stock.size(); i++) shopItems.push_back(shopItemJson(stock[i]));
     return json{{"runId", engine.runId()},
+                {"seed", engine.runSeed()},
                 {"playerName", engine.playerName()},
                 {"phase", engine.phase()},
+                {"act", engine.act()},
+                {"maxActs", engine.maxActs()},
+                {"playerHp", engine.playerHp()},
+                {"playerMaxHp", engine.playerMaxHp()},
+                {"playerShield", engine.playerShield()},
                 {"gold", engine.gold()},
                 {"runScore", engine.runScore()},
+                {"roomsCleared", engine.roomsCleared()},
                 {"currentNodeId", engine.currentNodeId()},
                 {"availableMoves", intsJson(engine.availableMoves())},
                 {"combat", combatJson},
                 {"hand", cardsJson(engine.hand())},
                 {"handLimit", engine.handLimit()},
+                {"maxHandLimit", engine.maxHandLimit()},
+                {"holdStack", cardsJson(engine.holdStackCards())},
+                {"holdLimit", engine.holdLimit()},
+                {"masterDeck", cardsJson(engine.masterDeckCards())},
+                {"masterDeckCount", engine.masterDeckCount()},
                 {"deckCount", engine.deckCount()},
                 {"discardCount", engine.discardCount()},
                 {"discardTop", cardsJson(engine.discardTop(5))},
@@ -148,7 +246,10 @@ static json stateJson() {
                 {"relicLimit", engine.relicLimit()},
                 {"bonusHands", engine.bonusHands()},
                 {"bonusDiscards", engine.bonusDiscards()},
-                {"shop", json{{"isOpen", engine.shopOpen()}, {"items", shopItems}}},
+                {"shop", json{{"isOpen", engine.shopOpen()}, {"pruneCost", engine.shopPruneCost()}, {"items", shopItems}}},
+                {"reward", rewardJson(engine.rewardOffer())},
+                {"event", eventEncounterJson(engine.eventEncounter())},
+                {"campfire", campfireJson(engine.campfireState())},
                 {"lastHand", engine.hasLastHand() ? playedHandJson(engine.lastHand()) : json(nullptr)}};
 }
 
@@ -218,11 +319,14 @@ static json telemetryJson() {
                              {"type", map.nodes[i].type},
                              {"label", map.nodes[i].label},
                              {"layer", map.nodes[i].layer},
+                             {"riskTier", map.nodes[i].riskTier},
                              {"reachableToBoss", map.reachableToBoss[i]}});
     }
     json edges = json::array();
     for (int i = 0; i < map.edges.size(); i++) edges.push_back(json{{"from", map.edges[i].from}, {"to", map.edges[i].to}});
-    json mapGraph = json{{"nodes", nodes},
+    json mapGraph = json{{"act", map.act},
+                         {"maxActs", map.maxActs},
+                         {"nodes", nodes},
                          {"edges", edges},
                          {"currentNodeId", map.currentNodeId},
                          {"bossNodeId", map.bossNodeId},
@@ -231,7 +335,8 @@ static json telemetryJson() {
                          {"dfsOrder", intsJson(map.dfsOrder)},
                          {"bfsFound", map.bfsFound},
                          {"bfsShortestPath", intsJson(map.bfsShortestPath)},
-                         {"bfsVisitOrder", intsJson(map.bfsVisitOrder)}};
+                         {"bfsVisitOrder", intsJson(map.bfsVisitOrder)},
+                         {"minFightsToBoss", map.minFightsToBoss}};
 
     AvlView avl = engine.avlView();
     json avlNodes = json::array();
@@ -339,17 +444,28 @@ static bool parseBody(const httplib::Request& req, httplib::Response& res, json&
     return true;
 }
 
+static bool toLongLong(const json& value, long long& out) {
+    if (value.is_number_unsigned() && value.get<unsigned long long>() > (unsigned long long)LLONG_MAX) return false;
+    out = value.get<long long>();
+    return true;
+}
+
+static bool toInt(const json& value, int& out) {
+    long long wide = 0;
+    if (!toLongLong(value, wide) || wide < INT_MIN || wide > INT_MAX) return false;
+    out = (int)wide;
+    return true;
+}
+
 static bool readInt(const json& body, const char* key, httplib::Response& res, int& out) {
     if (!body.contains(key) || !body[key].is_number_integer()) {
         sendError(res, 400, "INVALID_FIELD", std::string(key) + " must be an integer.");
         return false;
     }
-    long long value = body[key].get<long long>();
-    if (value < INT_MIN || value > INT_MAX) {
+    if (!toInt(body[key], out)) {
         sendError(res, 400, "INVALID_FIELD", std::string(key) + " is out of range.");
         return false;
     }
-    out = (int)value;
     return true;
 }
 
@@ -377,12 +493,12 @@ static bool readIndices(const json& body, httplib::Response& res, DynamicArray<i
             sendError(res, 400, "INVALID_FIELD", "indices must be an array of integers.");
             return false;
         }
-        long long value = item.get<long long>();
-        if (value < INT_MIN || value > INT_MAX) {
+        int value = 0;
+        if (!toInt(item, value)) {
             sendError(res, 400, "INVALID_INDEX", "Index is out of range.");
             return false;
         }
-        out.pushBack((int)value);
+        out.pushBack(value);
     }
     return true;
 }
@@ -427,8 +543,11 @@ int main() {
                 sendError(res, 400, "INVALID_FIELD", "seed must be an integer.");
                 return;
             }
+            if (!toLongLong(body["seed"], seed)) {
+                sendError(res, 400, "INVALID_FIELD", "seed is out of range.");
+                return;
+            }
             hasSeed = true;
-            seed = body["seed"].get<long long>();
         }
         sendResult(res, engine.newGame(name, hasSeed, seed));
     }));
@@ -452,11 +571,32 @@ int main() {
         sendResult(res, engine.sortHand(by, algo));
     }));
 
+    server.Post("/api/hand/preview", guarded([](const httplib::Request& req, httplib::Response& res) {
+        json body;
+        DynamicArray<int> indices;
+        if (!parseBody(req, res, body) || !readIndices(body, res, indices)) return;
+        HandPreview preview;
+        ActionResult result = engine.previewHand(indices, preview);
+        if (!result.ok) {
+            sendError(res, 400, result.code, result.error);
+            return;
+        }
+        sendJson(res, 200, json{{"ok", true}, {"preview", previewJson(preview)}});
+    }));
+
     server.Post("/api/hand/play", guarded([](const httplib::Request& req, httplib::Response& res) {
         json body;
         DynamicArray<int> indices;
         if (!parseBody(req, res, body) || !readIndices(body, res, indices)) return;
-        sendResult(res, engine.playHand(indices));
+        std::string stance = "STRIKE";
+        if (body.contains("stance") && !body["stance"].is_null()) {
+            if (!body["stance"].is_string()) {
+                sendError(res, 400, "INVALID_FIELD", "stance must be a string.");
+                return;
+            }
+            stance = body["stance"].get<std::string>();
+        }
+        sendResult(res, engine.playHand(indices, stance));
     }));
 
     server.Post("/api/hand/discard", guarded([](const httplib::Request& req, httplib::Response& res) {
@@ -464,6 +604,17 @@ int main() {
         DynamicArray<int> indices;
         if (!parseBody(req, res, body) || !readIndices(body, res, indices)) return;
         sendResult(res, engine.discardCards(indices));
+    }));
+
+    server.Post("/api/hand/hold/push", guarded([](const httplib::Request& req, httplib::Response& res) {
+        json body;
+        int index = 0;
+        if (!parseBody(req, res, body) || !readInt(body, "index", res, index)) return;
+        sendResult(res, engine.holdPush(index));
+    }));
+
+    server.Post("/api/hand/hold/pop", guarded([](const httplib::Request&, httplib::Response& res) {
+        sendResult(res, engine.holdPop());
     }));
 
     server.Post("/api/relic/swap", guarded([](const httplib::Request& req, httplib::Response& res) {
@@ -481,6 +632,50 @@ int main() {
         sendResult(res, engine.buy(slot));
     }));
 
+    server.Post("/api/shop/prune", guarded([](const httplib::Request& req, httplib::Response& res) {
+        json body;
+        int cardId = 0;
+        if (!parseBody(req, res, body) || !readInt(body, "cardId", res, cardId)) return;
+        sendResult(res, engine.shopPrune(cardId));
+    }));
+
+    server.Post("/api/reward/claim", guarded([](const httplib::Request& req, httplib::Response& res) {
+        json body;
+        if (!parseBody(req, res, body)) return;
+        if (body.contains("skip") && !body["skip"].is_null() && !body["skip"].is_boolean()) {
+            sendError(res, 400, "INVALID_FIELD", "skip must be a boolean.");
+            return;
+        }
+        bool skip = body.contains("skip") && body["skip"].is_boolean() && body["skip"].get<bool>();
+        int choice = -1;
+        if (!skip) {
+            if (!readInt(body, "choice", res, choice)) return;
+        }
+        sendResult(res, engine.claimReward(choice, skip));
+    }));
+
+    server.Post("/api/campfire/action", guarded([](const httplib::Request& req, httplib::Response& res) {
+        json body;
+        std::string action;
+        if (!parseBody(req, res, body) || !readString(body, "action", res, action)) return;
+        int cardId = -1;
+        if (action == "PRUNE") {
+            if (!readInt(body, "cardId", res, cardId)) return;
+        }
+        sendResult(res, engine.campfireAction(action, cardId));
+    }));
+
+    server.Post("/api/event/choose", guarded([](const httplib::Request& req, httplib::Response& res) {
+        json body;
+        int choice = 0;
+        if (!parseBody(req, res, body) || !readInt(body, "choice", res, choice)) return;
+        sendResult(res, engine.chooseEvent(choice));
+    }));
+
+    server.Post("/api/event/leave", guarded([](const httplib::Request&, httplib::Response& res) {
+        sendResult(res, engine.leaveEvent());
+    }));
+
     server.Post("/api/leaderboard/save", guarded([](const httplib::Request& req, httplib::Response& res) {
         json body;
         std::string name;
@@ -489,7 +684,12 @@ int main() {
             sendError(res, 400, "INVALID_FIELD", "score must be an integer.");
             return;
         }
-        sendResult(res, engine.saveScore(name, body["score"].get<long long>()));
+        long long score = 0;
+        if (!toLongLong(body["score"], score)) {
+            sendError(res, 400, "INVALID_SCORE", "score must be in [0, 1000000000].");
+            return;
+        }
+        sendResult(res, engine.saveScore(name, score));
     }));
 
     server.Get("/api/codex/traverse", guarded([](const httplib::Request& req, httplib::Response& res) {

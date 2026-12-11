@@ -42,6 +42,12 @@ private:
     }
 
 public:
+    void clear() {
+        names.clear();
+        adjacency.clear();
+        edges = 0;
+    }
+
     int addNode(const string& name) {
         names.pushBack(name);
         adjacency.pushBack(SinglyLinkedList<int>());

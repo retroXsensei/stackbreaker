@@ -27,5 +27,15 @@ if [ $rc -eq 0 ]; then
   tail -n 15 "$log"
   if [ $trc -ne 0 ]; then echo "FAIL tests (exit=$trc)"; status=1; else echo "PASS tests"; fi
 fi
+
+g++ -std=c++17 -Wall -Wextra -O2 -Ibackend backend/tests/test_game.cpp backend/game/GameEngine.cpp -o backend/test_game.exe > "$log" 2>&1
+grc=$?
+if [ $grc -ne 0 ] || [ -s "$log" ]; then echo "FAIL engine test build (exit=$grc):"; grep -m 20 -E 'error|warning' "$log"; status=1; else echo "PASS engine test build (0 warnings)"; fi
+if [ $grc -eq 0 ]; then
+  ./backend/test_game.exe > "$log" 2>&1
+  gtrc=$?
+  tail -n 15 "$log"
+  if [ $gtrc -ne 0 ]; then echo "FAIL engine tests (exit=$gtrc)"; status=1; else echo "PASS engine tests"; fi
+fi
 rm -f "$log"
 exit $status
