@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STACKBREAKER — CS216 Viva</title>
+<style>
+/*{{BASECSS}}*/
+
+  /* ---------- deck shell (overrides the PPTX-source page styles) ---------- */
+  html, body { height: 100%; }
+  body { margin: 0; padding: 0; overflow: hidden; background: #07080d; color: var(--ivory); }
+  .disp, .title, .brand { font-family: 'Bahnschrift', 'DIN Alternate', 'Arial Narrow', sans-serif; }
+  .mono, .cap, .label, .kicker, .pageno, table.dry th, table.dry td { font-family: 'Consolas', 'SF Mono', 'Menlo', monospace; }
+
+  #stage .brand { top: 27px; }
+  #bg { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 0; }
+  body.no-gl #bg { display: none; }
+  body.no-gl::before {
+    content: ""; position: fixed; inset: -50%; z-index: 0;
+    background: conic-gradient(from 0deg at 50% 50%, #0a2a24, #07080d 25%, #3a0c1c 50%, #07080d 75%, #0a2a24);
+    filter: blur(60px); opacity: .7; animation: spin 40s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #stage { position: fixed; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: 50% 50%; z-index: 1; }
+  #stage .slide {
+    position: absolute; left: 0; top: 0; margin: 0; background: transparent;
+    opacity: 0; visibility: hidden; transform: translateX(28px);
+    transition: opacity .45s ease, transform .55s cubic-bezier(.2,.7,.2,1), visibility 0s linear .55s;
+  }
+  #stage .slide.active { opacity: 1; visibility: visible; transform: none; transition: opacity .45s ease, transform .55s cubic-bezier(.2,.7,.2,1), visibility 0s; }
+  #stage .slide.leaving-back { transform: translateX(28px); }
+  #stage .slide.leaving-fwd { transform: translateX(-28px); }
+
+  /* contrast layer: same recipe as the baked PPTX backdrops */
+  .shade { left: 0; top: 0; width: 1280px; height: 720px; pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(4,5,9,.50) 0%, rgba(4,5,9,.30) 21%, rgba(4,5,9,0) 36%),
+      linear-gradient(0deg, rgba(4,5,9,.45) 0%, rgba(4,5,9,0) 22%),
+      linear-gradient(90deg, rgba(4,5,9,.50) 0%, rgba(4,5,9,.18) 45%, rgba(4,5,9,0) 75%),
+      radial-gradient(ellipse 75% 85% at 50% 50%, rgba(0,0,0,0) 45%, rgba(0,0,0,.55) 100%);
+  }
+  .slide[data-tint="hero"] .shade { background:
+      linear-gradient(180deg, rgba(4,5,9,.50) 0%, rgba(4,5,9,.30) 21%, rgba(4,5,9,0) 36%),
+      linear-gradient(0deg, rgba(4,5,9,.45) 0%, rgba(4,5,9,0) 22%),
+      linear-gradient(90deg, rgba(4,5,9,.66) 0%, rgba(4,5,9,.30) 45%, rgba(4,5,9,0) 80%),
+      radial-gradient(ellipse 75% 85% at 50% 50%, rgba(0,0,0,0) 45%, rgba(0,0,0,.55) 100%); }
+  .shade::after { content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,.20) 0 1px, rgba(0,0,0,0) 1px 4px); }
+
+  /* hover tilt */
+  .tilt { position: absolute; transform-style: preserve-3d; will-change: transform;
+    transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+  .tilt.hot { transition: transform .08s linear; }
+  .tilt > * { position: absolute; }
+  .fan-card { transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s; cursor: default; }
+
+  #bench-wrap canvas { width: 100% !important; height: 100% !important; }
+
+  /* HUD */
+  #progress { position: fixed; left: 0; bottom: 0; height: 3px; width: 0; z-index: 5;
+    background: linear-gradient(90deg, #ff2e5b, #f97316); transition: width .45s cubic-bezier(.2,.7,.2,1); }
+  #hud { position: fixed; right: 18px; bottom: 14px; z-index: 6; display: flex; gap: 8px; align-items: center;
+    font: 700 13px/1 'Consolas', monospace; letter-spacing: 1.5px; color: var(--muted); opacity: .55; transition: opacity .25s; }
+  #hud:hover { opacity: 1; }
+  #hud button { all: unset; cursor: pointer; padding: 6px 9px; border: 1px solid rgba(244,239,230,.18); border-radius: 8px;
+    background: rgba(7,8,13,.6); color: var(--ivory); }
+  #hud button:focus-visible { outline: 2px solid var(--cyan); }
+  #counter { padding: 6px 10px; border-radius: 8px; background: rgba(7,8,13,.6); border: 1px solid rgba(244,239,230,.18); color: var(--ivory); }
+  #hint { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 6;
+    font: 13px/1 'Consolas', monospace; letter-spacing: 1px; color: var(--ivory);
+    background: rgba(7,8,13,.78); border: 1px solid rgba(244,239,230,.16); padding: 10px 16px; border-radius: 10px;
+    transition: opacity .6s; pointer-events: none; }
+  #hint b { color: var(--cyan); }
+  #hint.gone { opacity: 0; }
+
+  /* speaker notes */
+  #notes { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; height: 34vh; overflow: auto;
+    background: rgba(7,8,13,.95); border-top: 1px solid rgba(34,211,238,.35);
+    padding: 16px 28px 22px; transform: translateY(100%); transition: transform .35s cubic-bezier(.2,.7,.2,1);
+    font: 17px/1.5 'Segoe UI', system-ui, sans-serif; color: #e6e1d8; }
+  #notes.open { transform: none; }
+  #notes h2 { margin: 0 0 8px; font: 700 13px/1.4 'Consolas', monospace; letter-spacing: 2px; color: var(--cyan); text-transform: uppercase; }
+  #notes ul { margin: 0; padding-left: 0; list-style: none; max-width: 1100px; }
+  #notes li { margin: 0 0 6px; }
+  #notes .next { margin-top: 10px; font: 13px/1.4 'Consolas', monospace; color: var(--muted); letter-spacing: 1px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #stage .slide, #stage .slide.active, .tilt, .fan-card, #progress, #notes { transition: none !important; }
+    body.no-gl::before { animation: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<main id="stage" aria-live="polite">
+<!--{{SLIDES}}-->
+</main>
+<div id="progress"></div>
+<div id="hud">
+  <button id="prev" aria-label="Previous slide">&larr;</button>
+  <span id="counter">01 / 12</span>
+  <button id="next" aria-label="Next slide">&rarr;</button>
+</div>
+<div id="hint"><b>&larr; &rarr;</b> navigate &nbsp;·&nbsp; <b>F</b> fullscreen &nbsp;·&nbsp; <b>S</b> speaker notes</div>
+<aside id="notes" aria-label="Speaker notes"></aside>
+
+<script>/*{{CHARTJS}}*/</script>
+<script>
+(() => {
+  'use strict';
+  const BENCH = /*{{BENCH}}*/[];
+  const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const slides = Array.from(document.querySelectorAll('#stage .slide'));
+  const stage = document.getElementById('stage');
+  const notesEl = document.getElementById('notes');
+  const N = slides.length;
+  let cur = -1;
+  let scale = 1;
+
+  /* ---------------- WebGL vortex (ported from VortexBackground.jsx) ---------------- */
+  const TINTS = {
+    hero:    { tint: [0, 0, 0],          amt: 0.0,  dark: 0.60, heat: 0.15, boss: 0.20, inten: 0.12 },
+    crimson: { tint: [1.0, 0.18, 0.36],  amt: 0.60, dark: 0.57, heat: 0.45, boss: 0.60, inten: 0.10 },
+    cyan:    { tint: [0.13, 0.83, 0.93], amt: 0.60, dark: 0.60, heat: 0.05, boss: 0.00, inten: 0.10 },
+    emerald: { tint: [0.06, 0.90, 0.54], amt: 0.60, dark: 0.60, heat: 0.05, boss: 0.00, inten: 0.10 },
+    amber:   { tint: [0.96, 0.73, 0.26], amt: 0.60, dark: 0.60, heat: 0.40, boss: 0.10, inten: 0.10 },
+  };
+  const FRAG = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+    #else
+      precision mediump float;
+    #endif
+    uniform float uTime, uIntensity, uHeat, uBossMode, uTintAmt, uDark;
+    uniform vec2 uResolution;
+    uniform vec3 uTint;
+    void main() {
+      vec2 vUv = gl_FragCoord.xy / uResolution;
+      vec2 aspect = vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);
+      vec2 p = (vUv - 0.5) * 2.0 * aspect;
+      float pixelScale = mix(240.0, 160.0, uIntensity);
+      vec2 qp = floor(p * pixelScale) / pixelScale;
+      vec2 uv = mix(p, qp, 0.22);
+      float dist = length(uv);
+      float angle = atan(uv.y, uv.x);
+      float swirlSpeed = 0.22 + uIntensity * 0.55 + uHeat * 0.35;
+      float twist = angle + (2.4 + uIntensity * 1.4) / (dist + 0.45) - uTime * swirlSpeed;
+      vec2 swirled = vec2(cos(twist), sin(twist)) * dist;
+      vec2 w = swirled * (1.85 + uIntensity * 0.45);
+      float t = uTime * (0.42 + uIntensity * 0.45);
+      for (int i = 0; i < 4; i++) {
+        float fi = float(i) + 1.0;
+        w += vec2(sin(w.y * 1.65 + t * 0.75 + fi * 1.15), cos(w.x * 1.55 - t * 0.68 - fi * 0.92)) * (0.48 / fi);
+      }
+      float ribbonA = 0.5 + 0.5 * sin(w.x * 2.2 - w.y * 1.4 + t * 0.9);
+      float ribbonB = 0.5 + 0.5 * cos(w.y * 2.6 + length(w) * 1.8 - t * 0.7);
+      float ridge = smoothstep(0.32, 0.88, ribbonA * 0.65 + ribbonB * 0.35);
+      vec3 obsidian = vec3(0.026, 0.031, 0.055);
+      vec3 deepFelt = vec3(0.035, 0.125, 0.115);
+      vec3 emerald = vec3(0.055, 0.48, 0.34);
+      vec3 crimson = vec3(0.76, 0.09, 0.27);
+      vec3 moltenGold = vec3(0.98, 0.68, 0.22);
+      vec3 baseA = mix(deepFelt, crimson * 0.48, uBossMode * 0.55 + uHeat * 0.38);
+      vec3 accentA = mix(emerald, crimson, smoothstep(0.2, 0.82, ribbonB + uBossMode * 0.25));
+      vec3 col = mix(obsidian, baseA, smoothstep(0.08, 0.78, ribbonA));
+      col = mix(col, accentA, ridge * (0.38 + uIntensity * 0.34));
+      float plasmaLine = smoothstep(0.84, 0.98, abs(sin(w.x * 3.1 + w.y * 2.4)));
+      vec3 surgeColor = mix(crimson * 1.25, moltenGold, clamp(uHeat * 0.9, 0.0, 1.0));
+      col += surgeColor * plasmaLine * (0.14 + uIntensity * 0.55 + uHeat * 0.35);
+      float centerGlow = exp(-dist * dist * 1.2) * (0.12 + uIntensity * 0.26);
+      col += mix(emerald, crimson, 0.5 + uHeat * 0.5) * centerGlow;
+      float vignette = smoothstep(1.85, 0.35, dist);
+      col *= mix(0.34, 1.05, vignette);
+      float lum = dot(col, vec3(0.299, 0.587, 0.114));
+      col = col * (1.0 - uTintAmt * 0.6) + lum * uTint * 2.8 * uTintAmt * 0.6;
+      gl_FragColor = vec4(col * uDark, 1.0);
+    }`;
+  const VERT = 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }';
+
+  const vortex = (() => {
+    const canvas = document.getElementById('bg');
+    const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+    if (!gl) { document.body.classList.add('no-gl'); return { setTint() {} }; }
+    const sh = (type, srcText) => {
+      const s = gl.createShader(type); gl.shaderSource(s, srcText); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    };
+    const prog = gl.createProgram();
+    try {
+      gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
+      gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
+      gl.linkProgram(prog);
+    } catch (e) { console.warn('vortex shader failed, CSS fallback', e); document.body.classList.add('no-gl'); return { setTint() {} }; }
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'a');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const U = {};
+    ['uTime', 'uIntensity', 'uHeat', 'uBossMode', 'uTintAmt', 'uDark', 'uResolution', 'uTint'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+
+    const RES = 0.6;  /* render below native res: the field is soft, this keeps it light */
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(2, Math.round(innerWidth * dpr * RES));
+      canvas.height = Math.max(2, Math.round(innerHeight * dpr * RES));
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    addEventListener('resize', resize);
+    resize();
+
+    const state = { ...TINTS.hero, tint: [...TINTS.hero.tint] };
+    let target = TINTS.hero, pulse = 0, phase = 0, last = performance.now();
+    const lerp = (a, b, k) => a + (b - a) * k;
+    function frame(now) {
+      const dt = Math.min((now - last) / 1000, 0.05); last = now;
+      const k = Math.min(1, dt * 2.2);
+      for (const key of ['amt', 'dark', 'heat', 'boss', 'inten']) state[key] = lerp(state[key], target[key], k);
+      for (let i = 0; i < 3; i++) state.tint[i] = lerp(state.tint[i], target.tint[i], k);
+      pulse = Math.max(0, pulse - dt * 0.9);
+      const inten = Math.min(1, state.inten + pulse);
+      phase += dt * (REDUCED ? 0.25 : 1.0) * (1.0 + inten * 2.1 + state.heat * 1.1);
+      gl.uniform1f(U.uTime, phase);
+      gl.uniform1f(U.uIntensity, inten);
+      gl.uniform1f(U.uHeat, state.heat);
+      gl.uniform1f(U.uBossMode, state.boss);
+      gl.uniform1f(U.uTintAmt, state.amt);
+      gl.uniform1f(U.uDark, state.dark);
+      gl.uniform2f(U.uResolution, canvas.width, canvas.height);
+      gl.uniform3f(U.uTint, state.tint[0], state.tint[1], state.tint[2]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    /* a slide change kicks the swirl, like a STRIKE does in the game */
+    return { setTint(name) { target = TINTS[name] || TINTS.hero; if (!REDUCED) pulse = 0.35; } };
+  })();
+
+  /* ---------------- stage scaling ---------------- */
+  function layout() {
+    const notesH = notesEl.classList.contains('open') ? notesEl.offsetHeight : 0;
+    const availH = innerHeight - notesH;
+    scale = Math.min(innerWidth / 1280, availH / 720);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    stage.style.top = (availH / 2) + 'px';
+  }
+  addEventListener('resize', () => { layout(); if (chart) buildChart(false); });
+
+  /* ---------------- score-counter roll-ups ---------------- */
+  const counters = slides.map(slide => {
+    const list = [];
+    slide.querySelectorAll('.disp').forEach(el => {
+      if (el.classList.contains('title') || el.closest('[data-pptx="icon"]')) return;
+      if (parseFloat(getComputedStyle(el).fontSize) < 28) return;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        const m = node.nodeValue.match(/\d[\d,]*(?:\.\d+)?/);
+        if (!m) continue;
+        const raw = m[0];
+        const dec = (raw.split('.')[1] || '').length;
+        list.push({ node, orig: node.nodeValue, raw, start: m.index,
+          value: parseFloat(raw.replace(/,/g, '')), dec, comma: raw.includes(',') });
+        break;
+      }
+    });
+    return list;
+  });
+  const fmt = (v, c) => c.comma
+    ? v.toLocaleString('en-US', { minimumFractionDigits: c.dec, maximumFractionDigits: c.dec })
+    : v.toFixed(c.dec);
+  let rollToken = 0;
+  function rollUp(i) {
+    const list = counters[i];
+    const token = ++rollToken;
+    list.forEach(c => { c.node.nodeValue = c.orig; });
+    if (REDUCED || !list.length) return;
+    const t0 = performance.now() + 180;
+    const dur = 1100;
+    list.forEach(c => { c.node.nodeValue = c.orig.slice(0, c.start) + fmt(0, c) + c.orig.slice(c.start + c.raw.length); });
+    function tick(now) {
+      if (token !== rollToken) return;
+      let done = true;
+      list.forEach((c, j) => {
+        const p = Math.min(1, Math.max(0, (now - t0 - j * 90) / dur));
+        if (p < 1) done = false;
+        const e = 1 - Math.pow(1 - p, 3);
+        const v = c.dec ? c.value * e : Math.round(c.value * e);
+        c.node.nodeValue = c.orig.slice(0, c.start) + fmt(v, c) + c.orig.slice(c.start + c.raw.length);
+      });
+      if (!done) requestAnimationFrame(tick);
+      else list.forEach(c => { c.node.nodeValue = c.orig; });
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------------- Chart.js sorting benchmark (slide 11) ---------------- */
+  let chart = null;
+  const NAMES = { bubble: 'Bubble', selection: 'Selection', insertion: 'Insertion', merge: 'Merge', quick: 'Quick' };
+  const BIGO = { bubble: 'O(n²)', selection: 'O(n²)', insertion: 'O(n²)', merge: 'O(n log n)', quick: 'O(n log n)' };
+  const cmpLabel = n => n >= 1e6 ? (n / 1e6).toFixed(2) + ' M comparisons' : n.toLocaleString('en-US') + ' comparisons';
+  const valueLabels = {
+    id: 'valueLabels',
+    afterDatasetsDraw(c) {
+      const ctx = c.ctx;
+      c.getDatasetMeta(0).data.forEach((bar, i) => {
+        const r = BENCH[i];
+        ctx.save();
+        ctx.textAlign = 'left';
+        ctx.font = "600 21px Bahnschrift, 'Arial Narrow', sans-serif";
+        ctx.fillStyle = '#f4efe6';
+        ctx.fillText(NAMES[r.algo], 10, bar.y - 1);
+        ctx.font = '14px Consolas, monospace';
+        ctx.fillStyle = '#9aa5b8';
+        ctx.fillText(BIGO[r.algo], 10, bar.y + 18);
+        ctx.restore();
+      });
+      c.getDatasetMeta(0).data.forEach((bar, i) => {
+        const r = BENCH[i];
+        const fast = i >= 3;
+        ctx.save();
+        ctx.textBaseline = 'alphabetic';
+        ctx.font = '700 17px Consolas, monospace';
+        ctx.fillStyle = fast ? '#10e58a' : '#f4efe6';
+        ctx.fillText(r.ms.toFixed(2) + ' ms', bar.x + 12, bar.y - 2);
+        ctx.font = '14px Consolas, monospace';
+        ctx.fillStyle = '#9aa5b8';
+        ctx.fillText(cmpLabel(r.cmp), bar.x + 12, bar.y + 16);
+        ctx.restore();
+      });
+    },
+  };
+  function buildChart(animate) {
+    if (typeof Chart === 'undefined') return;
+    if (chart) { chart.destroy(); chart = null; }
+    const canvas = document.getElementById('bench');
+    if (!canvas) return;
+    chart = new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: BENCH.map(r => NAMES[r.algo]),
+        datasets: [{
+          data: BENCH.map(r => r.ms),
+          minBarLength: 4,
+          barThickness: 34,
+          borderRadius: 5,
+          borderSkipped: false,
+          backgroundColor(ctx) {
+            if (ctx.dataIndex >= 3) return '#10e58a';
+            const area = ctx.chart.chartArea;
+            if (!area) return '#ff2e5b';
+            const g = ctx.chart.ctx.createLinearGradient(area.left, 0, area.right, 0);
+            g.addColorStop(0, '#ff2e5b'); g.addColorStop(1, '#f97316');
+            return g;
+          },
+        }],
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        devicePixelRatio: (window.devicePixelRatio || 1) * Math.max(1, scale),
+        layout: { padding: { left: 130, right: 200, top: 4, bottom: 0 } },
+        animation: animate && !REDUCED
+          ? { duration: 1400, easing: 'easeOutQuart', delay: ctx => (ctx.type === 'data' ? ctx.dataIndex * 140 : 0) }
+          : false,
+        scales: {
+          x: {
+            min: 0, max: 120,
+            grid: { color: 'rgba(244,239,230,0.07)' },
+            border: { display: false },
+            ticks: { color: '#9aa5b8', font: { family: 'Consolas, monospace', size: 13 }, callback: v => v + ' ms', stepSize: 20 },
+          },
+          y: {
+            grid: { display: false },
+            border: { color: '#3a4152' },
+            ticks: { display: false },
+          },
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: 'rgba(7,8,13,0.95)', borderColor: 'rgba(245,185,66,0.5)', borderWidth: 1,
+            titleFont: { family: 'Consolas, monospace', size: 14 }, bodyFont: { family: 'Consolas, monospace', size: 13 },
+            callbacks: {
+              title: items => NAMES[BENCH[items[0].dataIndex].algo] + ' sort · n = 5,000',
+              label: item => {
+                const r = BENCH[item.dataIndex];
+                return [`median ${r.ms.toFixed(2)} ms`, `${r.cmp.toLocaleString('en-US')} comparisons`, `${r.swaps.toLocaleString('en-US')} moves`];
+              },
+            },
+          },
+        },
+      },
+      plugins: [valueLabels],
+    });
+  }
+
+  /* ---------------- subtle card hover tilt ---------------- */
+  function setupTilt(slide) {
+    const box = el => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
+    const inside = (a, b) => a.x >= b.x - 2 && a.y >= b.y - 2 && a.x + a.w <= b.x + b.w + 2 && a.y + a.h <= b.y + b.h + 2;
+    const kids = Array.from(slide.children);
+    const cands = kids.filter(el => {
+      if (el.dataset.pptx !== 'rect' || el.classList.contains('dot')) return false;
+      const b = box(el);
+      return b.w >= 110 && b.w <= 600 && b.h >= 60 && b.h <= 480 && parseFloat(getComputedStyle(el).borderTopLeftRadius) >= 6;
+    }).map(el => ({ el, b: box(el) }));
+    const cards = cands.filter(c => !cands.some(o => o !== c && inside(o.b, c.b)));
+    cards.forEach(({ el, b }) => {
+      const members = kids.slice(kids.indexOf(el) + 1).filter(k =>
+        k.parentNode === slide && !k.classList.contains('shade') && k.dataset.pptx !== 'icon' && inside(box(k), b));
+      if (!members.length) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'tilt';
+      Object.assign(wrap.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' });
+      slide.insertBefore(wrap, el);
+      [el, ...members].forEach(k => {
+        const kb = box(k);
+        wrap.appendChild(k);
+        k.style.left = (kb.x - b.x) + 'px';
+        k.style.top = (kb.y - b.y) + 'px';
+      });
+      if (REDUCED) return;
+      wrap.addEventListener('pointermove', e => {
+        const r = wrap.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width - 0.5;
+        const py = (e.clientY - r.top) / r.height - 0.5;
+        const amp = Math.max(1.6, 5 - b.w / 160);   /* big panels tilt less */
+        wrap.classList.add('hot');
+        wrap.style.transform = `perspective(900px) rotateX(${(-py * amp).toFixed(2)}deg) rotateY(${(px * amp).toFixed(2)}deg) translateZ(0) scale(1.012)`;
+      });
+      wrap.addEventListener('pointerleave', () => { wrap.classList.remove('hot'); wrap.style.transform = ''; });
+    });
+    /* the title-slide card fan: each card lifts out of the hand */
+    slide.querySelectorAll('[data-pptx="icon"] > div').forEach(card => {
+      if (REDUCED) return;
+      const base = card.style.transform || '';
+      card.classList.add('fan-card');
+      card.addEventListener('pointerenter', () => { card.style.transform = base + ' translateY(-22px) rotate(2deg)'; card.style.boxShadow = '0 30px 50px rgba(0,0,0,0.65)'; });
+      card.addEventListener('pointerleave', () => { card.style.transform = base; card.style.boxShadow = ''; });
+    });
+  }
+
+  /* ---------------- navigation, notes, HUD ---------------- */
+  const noteLines = slides.map(s => {
+    const a = s.querySelector('aside.notes');
+    return a ? a.textContent.split('\n').map(l => l.trim()).filter(Boolean) : [];
+  });
+  const titles = slides.map(s => {
+    const t = s.querySelector('.title');
+    return t ? t.textContent.trim() : 'STACKBREAKER — title';
+  });
+  const pad = n => String(n).padStart(2, '0');
+
+  function renderNotes() {
+    const esc = s => s.replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+    notesEl.innerHTML = `<h2>Speaker notes · ${pad(cur + 1)} / ${pad(N)} — ${esc(titles[cur])}</h2>`
+      + `<ul>${noteLines[cur].map(l => `<li>${esc(l)}</li>`).join('')}</ul>`
+      + (cur < N - 1 ? `<div class="next">NEXT ▸ ${esc(titles[cur + 1])}</div>` : '<div class="next">LAST SLIDE · leave up during questions</div>');
+  }
+
+  function go(i, fromHash) {
+    i = Math.max(0, Math.min(N - 1, i));
+    if (i === cur) return;
+    const fwd = i > cur;
+    if (cur >= 0) {
+      const old = slides[cur];
+      old.classList.remove('active');
+      old.classList.add(fwd ? 'leaving-fwd' : 'leaving-back');
+      setTimeout(() => old.classList.remove('leaving-fwd', 'leaving-back'), 560);
+    }
+    const nw = slides[i];
+    nw.style.transform = `translateX(${fwd ? 28 : -28}px)`;
+    void nw.offsetWidth;
+    nw.style.transform = '';
+    nw.classList.add('active');
+    cur = i;
+    vortex.setTint(nw.dataset.tint);
+    rollUp(i);
+    if (nw.querySelector('#bench')) buildChart(true);
+    document.getElementById('counter').textContent = `${pad(i + 1)} / ${pad(N)}`;
+    document.getElementById('progress').style.width = ((i + 1) / N * 100) + '%';
+    if (!fromHash) history.replaceState(null, '', '#' + (i + 1));
+    renderNotes();
+  }
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+  function toggleNotes() {
+    notesEl.classList.toggle('open');
+    layout();
+    setTimeout(layout, 360);
+  }
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    switch (e.key) {
+      case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ': case 'Enter': go(cur + 1); break;
+      case 'ArrowLeft': case 'ArrowUp': case 'PageUp': case 'Backspace': go(cur - 1); break;
+      case 'Home': go(0); break;
+      case 'End': go(N - 1); break;
+      case 'f': case 'F': toggleFullscreen(); break;
+      case 's': case 'S': toggleNotes(); break;
+      default: return;
+    }
+    e.preventDefault();
+  });
+  document.getElementById('prev').addEventListener('click', () => go(cur - 1));
+  document.getElementById('next').addEventListener('click', () => go(cur + 1));
+  addEventListener('hashchange', () => go((parseInt(location.hash.slice(1), 10) || 1) - 1, true));
+  let touchX = null;
+  addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', e => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1));
+    touchX = null;
+  });
+
+  slides.forEach(setupTilt);
+  layout();
+  go((parseInt(location.hash.slice(1), 10) || 1) - 1, true);
+  setTimeout(() => document.getElementById('hint').classList.add('gone'), 4200);
+  window.__deck = { go, get cur() { return cur; }, toggleNotes };
+})();
+</script>
+</body>
+</html>

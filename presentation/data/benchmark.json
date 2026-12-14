@@ -1,0 +1,74 @@
+{
+ "endpoint": "POST /api/xray/benchmark",
+ "body": {
+  "size": 5000
+ },
+ "date": "2026-12-11",
+ "results": [
+  {
+   "algo": "bubble",
+   "size": 5000,
+   "durationMsRuns": [
+    113.1874,
+    111.7185,
+    114.3303
+   ],
+   "durationMsMedian": 113.1874,
+   "comparisons": 12479922,
+   "swaps": 6170573,
+   "sorted": true
+  },
+  {
+   "algo": "insertion",
+   "size": 5000,
+   "durationMsRuns": [
+    17.8182,
+    19.0211,
+    18.3365
+   ],
+   "durationMsMedian": 18.3365,
+   "comparisons": 6175567,
+   "swaps": 6170573,
+   "sorted": true
+  },
+  {
+   "algo": "selection",
+   "size": 5000,
+   "durationMsRuns": [
+    37.7805,
+    37.3222,
+    37.8223
+   ],
+   "durationMsMedian": 37.7805,
+   "comparisons": 12497500,
+   "swaps": 4881,
+   "sorted": true
+  },
+  {
+   "algo": "merge",
+   "size": 5000,
+   "durationMsRuns": [
+    0.7925,
+    0.8407,
+    0.9503
+   ],
+   "durationMsMedian": 0.8407,
+   "comparisons": 54938,
+   "swaps": 61808,
+   "sorted": true
+  },
+  {
+   "algo": "quick",
+   "size": 5000,
+   "durationMsRuns": [
+    0.6732,
+    0.6867,
+    0.87
+   ],
+   "durationMsMedian": 0.6867,
+   "comparisons": 274115,
+   "swaps": 27378,
+   "sorted": true
+  }
+ ]
+}

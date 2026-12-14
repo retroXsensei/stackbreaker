@@ -45,6 +45,7 @@ struct RoomNode {
 struct MapEdge {
     int from = -1;
     int to = -1;
+    bool isShortcut = false;
 };
 
 struct HandRule {

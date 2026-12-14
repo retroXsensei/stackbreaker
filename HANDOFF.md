@@ -8,7 +8,7 @@ STACKBREAKER is now a 3-act tactical poker-battler. You build poker hands Balatr
 
 | Check | Result |
 |---|---|
-| `bash backend/check.sh` | All 7 stages pass: zero-STL, comment-free, DSA build (0 warnings), server build (0 warnings), 356/356 DSA assertions, engine test build (0 warnings), engine suite 0 failures (about 2,700 to 2,800 checks; the count varies because some checks run per turn of seeded runs) |
+| `bash backend/check.sh` | All 7 stages pass: zero-STL, comment-free, DSA build (0 warnings), server build (0 warnings), 356/356 DSA assertions, engine test build (0 warnings), engine suite 0 failures (about 2,400 checks, including 15,000 generated maps and the 200-seed Act I bot simulation; the count varies because some checks run per turn of seeded runs) |
 | `npm run build` (frontend) | Passes. Only the pre-existing Three.js chunk-size warning |
 | Live browser playthroughs | Scripted Chromium runs on seeds 7, 11 and 23 through the real UI: map moves, STRIKE/GUARD, live preview, Hold push/pop, shop prune, reward drafts, campfire, events, act transitions, all three bosses, victory and game-over. 0 console errors, 0 page errors, 0 preview/selection mismatches |
 | X-Ray drawer | All 5 tabs open and render during combat; Linked tab shows the master deck chain and the Hold Stack |
@@ -17,13 +17,13 @@ STACKBREAKER is now a 3-act tactical poker-battler. You build poker hands Balatr
 
 ### Backend (`backend/game/`, `backend/dsa/Graph.h`, `backend/server/main.cpp`)
 
-- **Combat**: player HP 60/60, Shield that resets every turn, enemies with HP, armor, archetypes (BRUISER, SENTINEL, CORRUPTOR, VAMPIRE, TYRANT), and a telegraphed intent from `PriorityQueue`.
+- **Combat**: player HP 45/45, 3 discards per combat (no refill; the shop's Expanded Discard adds more), Shield that resets every turn, enemies with HP, armor, archetypes (BRUISER, SENTINEL, CORRUPTOR, VAMPIRE, TYRANT), and a telegraphed intent from `PriorityQueue`.
 - **Stances**: `POST /api/hand/play` takes `stance: "STRIKE" | "GUARD"`. `POST /api/hand/preview` returns the exact numbers without changing state.
 - **Enrage** (new this session): after every enemy turn its damaging intents gain `+act` and its armor intents gain `+5*act`. Intent descriptions are rebuilt from live values, so the telegraph is always accurate. This is what makes slow turtling lose.
 - **Wheel Spin intent** (new): Elites and Bosses can spin their debuff wheel an extra notch (`effect: "ROTATE"`).
 - **Hold Stack** (`LinkedStack`, 3 slots): push no longer auto-draws a replacement (changed this session). Saving a card costs you a card this turn; your hand refills on the next draw.
 - **Procedural maps** (rewritten this session): see section 8.
-- **Balance pass** (this session), measured with a simulator: see section 9.
+- **Combat simplification and balance pass** (2026-12-12): only the cards that form the poker hand score; GUARD is pure Shield; the four innate suit passives are gone (suit bonuses come only from relics); enemies attack in a fixed moderate → setup → spike rhythm; multiplier relics are kept out of normal-fight and Treasure drafts. Measured by a committed 200-seed bot simulation: see section 9.
 - **Graph::clear()** in `backend/dsa/Graph.h`, now covered by DSA tests.
 - **Engine test suite** `backend/tests/test_game.cpp`, wired into `check.sh` as a new stage. This tightens the gate; `CONSTRAINTS.md` records it.
 
@@ -62,7 +62,7 @@ Integer fields are range-checked before they reach the engine: a JSON integer th
 | Method and path | Body | Phase | Effect |
 |---|---|---|---|
 | `GET /api/health` | none | always | liveness |
-| `POST /api/game/new` | `{ playerName, seed? }` | always | new run: Act 1 map, 60 HP, 12 gold, 1 random starter relic |
+| `POST /api/game/new` | `{ playerName, seed? }` | always | new run: Act 1 map, 45 HP, 12 gold, 1 random flat starter relic (never a multiplier) |
 | `GET /api/game/state` | none | always | snapshot, `events: []` |
 | `POST /api/map/move` | `{ nodeId }` | `MAP`, `SHOP` | enter an adjacent room |
 | `POST /api/hand/sort` | `{ by: "rank"\|"suit", algo: "merge"\|"quick" }` | `COMBAT` | rank sort is descending; sets `sortedThisTurn` |
@@ -98,7 +98,7 @@ interface State {
     nodeId; nodeType: "COMBAT" | "ELITE" | "BOSS"; isBoss; isElite;
     enemy: { name; archetype; subtitle; hp; maxHp; armor; enrage; act; tier };
     targetScore /* = enemy.maxHp */; roundScore /* = damage dealt so far */;
-    handsLeft; discardsLeft; round; sortedThisTurn; diamondGoldEarned;
+    handsLeft; discardsLeft; round; sortedThisTurn; diamondGoldEarned /* always 0 */;
     activeDebuff: Debuff | null;      // Elites and Bosses
     nextIntent: Intent | null;        // every enemy; effect: ATTACK | ARMOR | CURSE | DRAIN | SIPHON | SHATTER | ROTATE
   };
@@ -113,11 +113,12 @@ interface State {
   lastHand: PlayedHand | null;
 }
 
-interface Preview { valid; handName; basePower; strikeDamage; guardShield; guardCounter;
-                    bonusSpadeDmg; bonusClubShield; bonusHeartHeal; bonusDiamondGold; glitchCount; sortedBonusActive; infix }
+interface Preview { valid; handName; basePower; strikeDamage /* = basePower */; guardShield; guardCounter /* always 0 */;
+                    bonusSpadeDmg /* always 0 */; bonusClubShield /* always 0 */; bonusHeartHeal /* Vampiric cards + Blood Chalice */;
+                    bonusDiamondGold /* always 0 */; glitchCount; sortedBonusActive; infix }
 ```
 
-`telemetry.mapGraph` adds `act`, `maxActs`, `nodes[].riskTier` (1 = detour) and `minFightsToBoss`. Node types: `START`, `COMBAT`, `ELITE`, `SHOP`, `CAMPFIRE`, `EVENT`, `TREASURE`, `BOSS`. Every other telemetry key keeps its Phase 2 shape.
+`telemetry.mapGraph` adds `act`, `maxActs`, `nodes[].riskTier` (1 = high-risk/high-reward room: `ELITE` or `TREASURE`; 0 for everything else, Boss included), `edges[].isShortcut` (`true` on skip-layer express edges, `false` otherwise; additive, older clients can ignore it) and `minFightsToBoss`. Node types: `START`, `COMBAT`, `ELITE`, `SHOP`, `CAMPFIRE`, `EVENT`, `TREASURE`, `BOSS`. Every other telemetry key keeps its Phase 2 shape.
 
 ## 7. Events
 
@@ -126,8 +127,8 @@ Phase 2 events are unchanged. New or repurposed:
 | type | When | Notes |
 |---|---|---|
 | `SCORE` | play | label `"<HAND> · <STANCE>"`, `deltaScore` = evaluated power |
-| `SHIELD_GAIN` / `HEAL` / `GOLD_BONUS` | play | Clubs/GUARD shield, Hearts/Vampiric heal, Diamond gold |
-| `ENEMY_HIT` | play | `deltaScore` = damage dealt, `deltaChips` = armor broken, `runningScore` = enemy damage taken so far |
+| `SHIELD_GAIN` / `HEAL` | play | GUARD shield; heal from scoring Vampiric cards and Blood Chalice. `GOLD_BONUS` is no longer emitted |
+| `ENEMY_HIT` | STRIKE only (GUARD deals no damage and emits none) | `deltaScore` = damage dealt, `deltaChips` = armor broken, `runningScore` = enemy damage taken so far |
 | `BOSS_INTENT` | enemy turn (every enemy, despite the legacy name) | `sourceIndex` = intent id, `deltaChips` = blocked, `deltaScore` = HP change |
 | `GLITCH_BURN` | enemy turn | 3 damage per Glitch card held |
 | `DEBUFF_ROTATE` | enemy turn, Elite/Boss | new active debuff |
@@ -143,37 +144,40 @@ Phase 2 events are unchanged. New or repurposed:
 
 ## 8. Rules reference (labels only; never recompute in JS)
 
-**Power** = poker hand chips x mult plus card chips, then the relic chain left to right. Hand table (chips x mult): High 5x1, Pair 10x2, Two Pair 18x2, Trips 24x3, Straight 28x3, Flush 30x3, Full House 36x4, Quads 50x5, Straight Flush 75x6. Card chips: 2 to 10 at face value, J/Q/K 10, A 11; Reinforced +8, Foil +12 (and counts double for suit bonuses), Vampiric +4, Glitch 0.
+**Power** = (hand chips + chips of the scoring cards) x mult, then the relic chain left to right. Only the cards that form the hand score: High Card scores its single highest card, Pair 2, Two Pair 4, Three of a Kind 3, Four of a Kind 4, Straight/Flush/Full House/Straight Flush all 5. Kickers emit no `CARD` event; Glitch cards still emit `CARD_DEBUFFED`. Suit relics and Blood Chalice count scoring cards only. Hand table (chips x mult): High 5x1, Pair 10x2, Two Pair 20x2, Trips 30x3, Straight 30x4, Flush 35x4, Full House 40x4, Quads 60x6, Straight Flush 90x8. Card chips: 2 to 10 at face value, J/Q/K 10, A 11; Reinforced +8, Foil +12, Vampiric +4 (and heals 3 when it scores), Glitch 0.
 
-**STRIKE** = power + 8 per Spade, plus a small Club shield (2 per Club). **GUARD** = Shield of `max(6, floor(1.2 * sqrt(power)))` + 5 per Club + Iron Buckler, plus counter-damage of 35% of power + 4 per Spade. Hearts heal 1 each, Vampiric cards 3, Blood Chalice 2 more per Heart. Diamonds give 1 gold each, capped at 6 per fight. Damage hits enemy armor first. Shield resets every turn (Chain Mail and Spiked Bulwark grant start-of-turn shield).
+**STRIKE** deals Power as damage. **GUARD** gains Shield `3 + floor(power / 7)` + Iron Buckler and deals no damage. There are no innate suit effects: suits matter only through relics. Damage hits enemy armor first. Shield resets every turn (Chain Mail and Spiked Bulwark grant start-of-turn shield).
 
 **Enemies** (act a = 1, 2, 3):
 
 | | Normal | Elite | Boss |
 |---|---|---|---|
-| HP | 320 / 1020 / 1450 (+ layer and random) | 520 / 1500 / 2200 (+ random) | 800 / 2150 / 3100 |
-| Armor | Sentinels 20a | 25a | 40 / 80 / 140 |
-| Light / heavy hit | 6+6a / 9+9a | +3 | +6 (Tyrant up to +8 more) |
+| HP | 260 / 700 / 1300 (+ base/12 per layer, + up to 10% random) | 420 / 1050 / 1900 (+ up to 10%) | 720 / 1500 / 2700 |
+| Armor | Sentinels 8 / 20 / 40 | 16 / 40 / 80 | 16 / 40 / 80 |
+| Moderate / setup / spike hit | 8 / 3 / 16, 10 / 5 / 20, 15 / 8 / 30 | moderate +2, spike +4 | moderate +3, spike +6 (Tyrant spike +4 more) |
 | Debuff wheel | none | 3 debuffs | 4 debuffs |
 
-Enrage adds `+a` to every damaging intent and `+5a` to armor intents after each enemy turn. Elite and Boss Corruptors also put Glitch curses into the persistent deck; normal ones only into the fight's discard pile.
+Every enemy opens with its moderate hit, then a setup beat (armor, Glitch curse, discard drain, hand shatter, siphon), then a telegraphed spike; Elites and Bosses add a Wheel Spin beat. Siphon heals the enemy 15a. Enrage adds `+a` to every damaging intent and `+5a` to armor intents after each enemy turn. Elite and Boss Corruptors also put Glitch curses into the persistent deck; normal ones only into the fight's discard pile.
 
-**Map generator** (per act, seeded): layers 0 to 5; widths 1, 3–4, 3–4, 3–4, 2–3, 1. Each node links to its proportional neighbour in the next layer, with a 45% chance of a second branch. Every node gets an incoming edge. One random shortcut edge skips a layer. Rooms on no BFS-shortest route are detours (`riskTier` 1) and are weighted toward Elites and Treasure. Layer 1 is all Combat. Each act has at least one Shop and one Campfire (the fallback placement never overwrites the only Shop or Campfire). A DP over the DAG rejects any layout where some route has fewer than 2 fights (up to 32 re-rolls; in testing it always succeeds).
+**Map generator** (per act, seeded, `generateActLayout` + `layoutIsValid`): a fixed 1-3-3-3-3-1 grid (14 nodes, ids ordered by layer then row). START links to all 3 Layer 1 rooms. Every room in Layers 1–3 has at least 2 forward edges to rows at most 1 away (edge rows always take their own row and the middle; the middle row takes 2 or 3 targets), so every row of the next layer has an incoming edge. Layer 4 feeds the Boss. 1–2 express shortcut edges (`isShortcut`) jump 2 layers: a Layer 1 Combat to a Layer 3 Elite, or a Layer 2 fight (fed only by Layer 1 fights) to a Layer 4 prep room, so BFS always finds a 4-hop route against the 5-hop step-by-step one. Rooms: Layer 1 is 2 Combats plus an Event (65%) or Treasure; Layer 4 is a shuffled Campfire, Shop and whichever of Event/Treasure Layer 1 lacks; Layers 2–3 hold 5–6 fights (2–3 Elites, more Elites in later acts) plus at most one Shop/Campfire/Event/Treasure. Each act therefore has at least 1 Shop, 1 Campfire, 1 Event, 1 Treasure, 2 Elites and 4–5 plain Combats. The one-service limit in Layers 2–3 follows from the fight floor: every route must still contain at least 2 fights, so the generator puts that room outside the Layer 1 Event's downstream cone. Names come from per-act pools for each room type, and no name repeats within an act. `layoutIsValid` rejects a layout if any route has fewer than 2 fights, BFS is not shorter than 5 hops, a layer repeats a Shop/Campfire/Treasure, a room's exits all lead to its own type, or a room cannot reach the Boss. It re-rolls up to 256 times; the measured average is 1.4–2.8 rolls. `GameEngine::loadActMap(act)` (MAP/NO_GAME phase only, not routed by the server) rebuilds a given act's map so tests can check Acts II and III directly.(the fallback placement never overwrites the only Shop or Campfire). A DP over the DAG rejects any layout where some route has fewer than 2 fights (up to 32 re-rolls; in testing it always succeeds).
 
-**Rewards**: gold 6+2a (normal), 10+3a (elite), 16+5a (boss). The draft offers 2–3 options; Elites, Bosses and Treasure always include a relic. Relic candidates come from the BST codex in-order walk, with a cost floor that rises with act and with the MaxHeap's best hand. Skip: +4 gold (+6 after Elites and Bosses) and +8 HP.
+**Rewards**: gold 6+2a (normal), 10+3a (elite), 16+5a (boss). The draft offers 2–3 options; Elites, Bosses and Treasure always include a relic. Multiplier relics (Twin Mirror, Triple Crown, Minimalist Ring) only appear in Elite and Boss drafts and the shop. Relic candidates come from the BST codex in-order walk, with a cost floor that rises with act and with the MaxHeap's best hand. Skip: +4 gold (+6 after Elites and Bosses) and +8 HP.
 
-**Relics**: 18 in the pool. The starter is one random pick of Whetstone, Iron Buckler, Ember Heart, Frost Spade, Emerald Club or Diamond Lens. Archetypes: suit chips, shield-bash (Spiked Bulwark, Chain Mail, Iron Buckler), lifesteal (Blood Chalice + Vampiric cards), Hold Stack synergy (LIFO Capacitor), sorted-hand (QuickSort Blade), gold scaling (Midas Ledger), multipliers (Lucky Clover, Twin Mirror, Triple Crown, Minimalist Ring).
+**Relics**: 18 in the pool. The starter is one random flat pick of Whetstone (+10 Chips), Iron Buckler (+6 Guard Shield), or a suit relic (+6 Chips per scoring Heart/Spade/Club/Diamond). Archetypes: suit chips, shield-bash (Spiked Bulwark, Chain Mail, Iron Buckler), lifesteal (Blood Chalice + Vampiric cards), Hold Stack synergy (LIFO Capacitor), sorted-hand (QuickSort Blade), gold scaling (Midas Ledger), multipliers (Lucky Clover, Twin Mirror, Triple Crown, Minimalist Ring).
 
 ## 9. Balance evidence
 
-A scratch simulator (not committed; it lives in the session scratchpad) drives `GameEngine` with a greedy bot. The bot tries every card subset through `previewHand`, guards when the telegraphed hit is at least half its HP, always takes relics, and never reorders relics, holds cards or discards.
+`testActOneBalanceSimulation` in `backend/tests/test_game.cpp` plays Act I on seeds 1–200 with two bots and prints the result on every `check.sh` run. Both bots share the same map policy (head for a Campfire below 60% HP, otherwise avoid Elites) and reward policy (take a relic if offered, else the first card).
 
-| Seeds | Died in Act 1 | Died in Act 2 (of arrivals) | Died in Act 3 (of arrivals) | Victory |
-|---|---|---|---|---|
-| 1–400 | 3.6% | 27% | 51% | 34% |
-| 1001–1400 | 4.4% | 33% | 49% | 32% |
+- **Naive**: never discards or holds, always STRIKEs with the 5 highest-rank cards.
+- **Tactical**: picks the best subset via `previewHand`, discards toward pairs/flushes/straights while its best hand is Pair or worse, and GUARDs when the telegraphed hit (after Shield) is lethal or at least a quarter of max HP, unless the STRIKE kills first.
 
-Before this session's pass the same bot won 94% of runs and Act 1 fights lasted 2.4 turns; they now last about 3.7. Humans pick hands worse than the bot but can use discards, the Hold Stack and relic ordering, so expect roughly similar or slightly harder outcomes. The tuning knobs are all in `setupEnemyForRoom`, `setupEnemyIntents`, `escalateIntents` and the GUARD formula in `evaluateSelection`.
+| Bot (seeds 1–200) | Act I cleared | Avg HP at Act I boss kill (of 45) |
+|---|---|---|
+| Naive | 1% | 21 (2 clears) |
+| Tactical | 87% | 26 |
+
+The test asserts that naive loses the majority, tactical clears at least 25 points more, and tactical clears still average at most 80% HP. A scratch harness (not committed) ran full runs with the tactical bot. Taking no upgrades (always skip rewards): 70% clear Act I, 0% clear Act II. Taking relics/cards: 87% clear Act I, 51% clear Act II, 21% win. A bot that picks its best hand but never discards or guards clears Act I in 18% of runs. The tuning knobs are the `NORMAL_HP`, `ELITE_HP`, `BOSS_HP`, `MODERATE_HIT`, `SETUP_HIT`, `SPIKE_HIT`, `ARMOR_SETUP`, `GUARD_BASE_SHIELD` and `GUARD_POWER_DIVISOR` constants at the top of `GameEngine.cpp`.
 
 ## 10. Known gaps and next steps
 
@@ -183,7 +187,7 @@ Before this session's pass the same bot won 94% of runs and Act 1 fights lasted 
 - The expression ribbon keeps showing the previous fight's last hand until you select cards in the new fight (it is labelled "last hand").
 - Engine check counts vary between runs because some assertions run once per turn of seeded runs; failures, not totals, are what matter.
 - The frontend has no automated tests. The Playwright scripts used for the playthroughs are in the session scratchpad, not the repo; committing them under `frontend/e2e/` with `@playwright/test` would be a reasonable next step.
-- Poker hands score every played card's chips, including kickers (unlike Balatro). This is intentional, but worth a design decision if the hand table is revisited.
+- Frontend copy still shows removed bonuses as zeros: `CombatArena.jsx` renders `Guard {guardShield} + {guardCounter}` (now `+ 0`) and `FannedHand.jsx` renders `GUARD (+X BLK · 0 DMG)`. The suit-bonus chips hide themselves at 0. Worth a small frontend pass.
 
 ## 11. Constraints (from `CONSTRAINTS.md`)
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Trophy, Skull, Save, RotateCcw, Sparkles } from 'lucide-react';
-import { formatHandName } from '../utils/format';
+import { Trophy, Skull, Save, RotateCcw, Sparkles, CheckCircle2 } from 'lucide-react';
+import { formatHandName, MAX_NAME_BYTES, validatePlayerName } from '../utils/format';
 import { soundSynth } from '../audio/synth';
 
 export function EndgameModal({
@@ -12,25 +12,25 @@ export function EndgameModal({
   busy,
 }) {
   const isVictory = state?.phase === 'VICTORY';
+  const finalScore = Number(state?.runScore ?? 0);
   const [name, setName] = useState(state?.playerName || 'Ada');
-  const [score, setScore] = useState(String(state?.runScore ?? 0));
   const [savedRotation, setSavedRotation] = useState(null);
   const [hasSaved, setHasSaved] = useState(false);
 
   useEffect(() => {
     setName(state?.playerName || 'Ada');
-    setScore(String(state?.runScore ?? 0));
     setSavedRotation(null);
     setHasSaved(false);
   }, [state?.runId, state?.phase]);
 
+  const nameCheck = validatePlayerName(name, { required: false });
+  const canSave = !busy && !hasSaved && nameCheck.valid;
+
   const handleSave = async (e) => {
     e.preventDefault();
-    if (busy) return;
-    const numericScore = Number.parseInt(score, 10);
-    if (Number.isNaN(numericScore)) return;
+    if (!canSave) return;
     soundSynth.playButtonClick();
-    const res = await onSaveScore(name.trim() || 'Ada', numericScore);
+    const res = await onSaveScore(nameCheck.trimmed || 'Ada', finalScore);
     if (res?.telemetry?.avlTree) {
       setSavedRotation(res.telemetry.avlTree.lastRotation);
       setHasSaved(true);
@@ -38,40 +38,31 @@ export function EndgameModal({
   };
 
   return (
-    <div className="h-full w-full flex items-center justify-center p-5">
+    <div className="h-full w-full overflow-y-auto slim-scroll flex p-4 @md:p-6">
       <motion.div
-        initial={{ opacity: 0, scale: 0.93, y: 12 }}
+        initial={{ opacity: 0, scale: 0.94, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
-        className="w-full max-w-[900px] panel-arcade rounded-2xl p-6 grid grid-cols-1 md:grid-cols-12 gap-5 relative overflow-hidden"
+        transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
+        className="w-full max-w-[880px] m-auto panel-arcade rounded-2xl p-5 @md:p-6 grid grid-cols-1 @md:grid-cols-12 gap-5"
       >
-        <div
-          className="absolute inset-x-0 top-0 h-[3px]"
-          style={{
-            background: isVictory
-              ? 'linear-gradient(90deg, #10e58a, #f5b942, #22d3ee)'
-              : 'linear-gradient(90deg, #ff2e5b, #991b1b, #f97316)',
-          }}
-        />
-
         {/* Left: Run Summary & Save Form */}
-        <div className="md:col-span-7 flex flex-col justify-between gap-4">
+        <div className="@md:col-span-7 flex flex-col justify-between gap-4">
           <div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3.5">
               <div
-                className={`w-12 h-12 rounded-xl flex items-center justify-center border ${
+                className={`w-12 h-12 rounded-xl flex items-center justify-center border-2 border-b-[4px] shrink-0 ${
                   isVictory
-                    ? 'bg-[#10e58a]/15 border-[#10e58a]/45 text-[#10e58a]'
-                    : 'bg-[#ff2e5b]/15 border-[#ff2e5b]/45 text-[#ff2e5b]'
+                    ? 'bg-[#052e16] border-[#10e58a] border-b-[#021a0c] text-[#10e58a]'
+                    : 'bg-[#380b18] border-[#ff2e5b] border-b-[#1a050c] text-[#ff2e5b]'
                 }`}
               >
                 {isVictory ? <Trophy className="w-6 h-6" /> : <Skull className="w-6 h-6" />}
               </div>
-              <div>
-                <h2 className="font-display text-3xl font-bold tracking-tight text-[#f4efe6]">
-                  {isVictory ? 'STACK BROKEN — VICTORY' : 'OUT OF HANDS — GAME OVER'}
+              <div className="min-w-0">
+                <h2 className="font-display text-2xl @sm:text-3xl font-bold tracking-wide text-[#f6f1e7] leading-tight">
+                  {isVictory ? 'VICTORY' : 'DEFEAT'}
                 </h2>
-                <p className="text-xs text-[#8a94a8]">
+                <p className="text-xs font-mono-num text-[#8e9bb0]">
                   Run #{state?.runId} · {state?.playerName}
                 </p>
               </div>
@@ -79,93 +70,110 @@ export function EndgameModal({
 
             {/* Stats Row */}
             <div className="grid grid-cols-3 gap-2.5 mt-4">
-              <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
-                <div className="text-[11px] text-[#8a94a8]">Run Score</div>
+              <div className="rounded-xl bg-[#070b15] border border-white/12 p-3">
+                <div className="text-[11px] text-[#8e9bb0]">Score</div>
                 <div className="font-mono-num text-xl font-bold text-[#10e58a] mt-0.5">
-                  {(state?.runScore ?? 0).toLocaleString()}
+                  {finalScore.toLocaleString()}
                 </div>
               </div>
-              <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
-                <div className="text-[11px] text-[#8a94a8]">Gold Held</div>
+              <div className="rounded-xl bg-[#070b15] border border-white/12 p-3">
+                <div className="text-[11px] text-[#8e9bb0]">Gold</div>
                 <div className="font-mono-num text-xl font-bold text-[#f5b942] mt-0.5">
                   {state?.gold ?? 0}g
                 </div>
               </div>
-              <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
-                <div className="text-[11px] text-[#8a94a8]">Last Hand</div>
-                <div className="font-display text-sm font-bold text-[#f4efe6] mt-1 truncate">
+              <div className="rounded-xl bg-[#070b15] border border-white/12 p-3">
+                <div className="text-[11px] text-[#8e9bb0]">Last Hand</div>
+                <div className="font-display text-sm font-bold text-[#f6f1e7] mt-1 truncate">
                   {state?.lastHand ? formatHandName(state.lastHand.handName) : '—'}
                 </div>
               </div>
             </div>
 
-            {/* AVL Leaderboard Save Form */}
+            {/* Leaderboard Save Form (read-only authoritative score + single-submit lock) */}
             <form
               onSubmit={handleSave}
-              className="mt-5 rounded-xl bg-[#080c15]/90 border border-white/10 p-4 space-y-3"
+              className="mt-4 rounded-xl bg-[#070b15] border border-white/12 p-4 space-y-3"
             >
               <div className="flex items-center justify-between">
-                <span className="font-display font-semibold text-sm text-[#f4efe6]">
-                  Save to AVL Leaderboard
+                <span className="font-display font-bold text-sm text-[#f6f1e7]">
+                  Record Run
                 </span>
-                <span className="text-[11px] font-mono-num text-[#8a94a8]">
-                  Tree Height: {avlTree?.height ?? 0}
+                <span className="text-[11px] font-mono-num text-[#7f8ca3]">
+                  {avlTree?.size ?? 0} ranked
                 </span>
               </div>
 
               <div className="grid grid-cols-5 gap-2.5">
+                <div className="col-span-3">
+                  <input
+                    type="text"
+                    maxLength={24}
+                    required
+                    disabled={hasSaved}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Player Name"
+                    aria-label="Player Name"
+                    aria-invalid={!nameCheck.valid}
+                    className={`w-full h-10 px-3 rounded-lg bg-[#0d1220] border-2 text-sm text-[#f6f1e7] focus:outline-none disabled:opacity-60 ${
+                      nameCheck.valid
+                        ? 'border-white/14 focus:border-[#22d3ee]'
+                        : 'border-[#ff2e5b] focus:border-[#ff2e5b]'
+                    }`}
+                  />
+                  {!nameCheck.valid ? (
+                    <p className="mt-1 text-[10.5px] text-[#fda4af]">{nameCheck.error}</p>
+                  ) : nameCheck.bytes > MAX_NAME_BYTES - 4 ? (
+                    <p className="mt-1 text-[10px] font-mono-num text-[#8e9bb0]">
+                      {nameCheck.bytes}/{MAX_NAME_BYTES}B UTF-8
+                    </p>
+                  ) : null}
+                </div>
                 <input
                   type="text"
-                  maxLength={24}
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Player Name"
-                  className="col-span-3 h-9 px-3 rounded-lg bg-[#0d1220] border border-white/15 text-sm text-[#f4efe6] focus:outline-none focus:border-[#22d3ee]"
-                />
-                <input
-                  type="number"
-                  min={0}
-                  max={1000000000}
-                  required
-                  value={score}
-                  onChange={(e) => setScore(e.target.value)}
-                  className="col-span-2 h-9 px-3 rounded-lg bg-[#0d1220] border border-white/15 text-sm font-mono-num text-[#f4efe6] focus:outline-none focus:border-[#f5b942]"
+                  readOnly
+                  tabIndex={-1}
+                  value={finalScore.toLocaleString()}
+                  aria-label="Final Run Score (read-only)"
+                  title="Authoritative run score from C++ engine"
+                  className="col-span-2 h-10 px-3 rounded-lg bg-[#0a0e19] border border-white/12 text-sm font-mono-num font-bold text-[#10e58a] cursor-default select-all focus:outline-none"
                 />
               </div>
 
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="btn-tactile flex-1 h-9 rounded-lg bg-[#22d3ee] hover:brightness-110 text-[#070a12] font-display font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45"
-                >
-                  <Save className="w-3.5 h-3.5" />
-                  {hasSaved ? 'Insert Another Score' : 'Save to AVL Tree'}
-                </button>
-              </div>
+              <button
+                type="submit"
+                disabled={!canSave}
+                className={`btn-chunky w-full h-10 rounded-xl font-display font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                  hasSaved
+                    ? 'bg-[#052e16] border border-[#10e58a]/60 text-[#6ee7b7]'
+                    : 'btn-guard text-white'
+                }`}
+              >
+                {hasSaved ? <CheckCircle2 className="w-4 h-4" /> : <Save className="w-4 h-4" />}
+                {hasSaved ? 'Saved' : 'Save Score'}
+              </button>
 
-              {/* Rotation Flash Badge */}
-              <AnimatePresence mode="wait">
+              <AnimatePresence>
                 {savedRotation ? (
                   <motion.div
                     key={`${savedRotation}-${avlTree?.size}`}
-                    initial={{ opacity: 0, scale: 0.9, y: 4 }}
+                    initial={{ opacity: 0, scale: 0.94, y: 4 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0 }}
                     transition={{ type: 'spring', stiffness: 420, damping: 24 }}
                     className={`px-3 py-2 rounded-lg border flex items-center justify-between text-xs font-mono-num font-bold ${
                       savedRotation === 'NONE'
-                        ? 'bg-[#10e58a]/12 border-[#10e58a]/40 text-[#10e58a]'
-                        : 'bg-[#f5b942]/18 border-[#f5b942]/60 text-[#fde68a] shadow-[0_0_24px_rgba(245,185,66,0.3)]'
+                        ? 'bg-[#052e16]/80 border-[#10e58a]/45 text-[#6ee7b7]'
+                        : 'bg-[#332208]/85 border-[#f5b942]/65 text-[#fde68a]'
                     }`}
                   >
                     <span className="inline-flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5" />
-                      AVL Rebalance Result
+                      AVL Rebalance
                     </span>
                     <span className="px-2 py-0.5 rounded bg-black/40">
-                      {savedRotation === 'NONE' ? 'BALANCED (NONE)' : `ROTATION: ${savedRotation}`}
+                      {savedRotation === 'NONE' ? 'BALANCED' : savedRotation}
                     </span>
                   </motion.div>
                 ) : null}
@@ -179,23 +187,21 @@ export function EndgameModal({
               soundSynth.playButtonClick();
               onStartFresh();
             }}
-            className="btn-tactile w-full h-11 rounded-xl bg-gradient-to-r from-[#ff2e5b] to-[#f97316] text-white font-display font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
+            className="btn-chunky btn-strike w-full h-12 rounded-xl text-white font-display font-bold text-sm tracking-wide flex items-center justify-center gap-2 cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
-            Play New Run
+            PLAY NEW RUN
           </button>
         </div>
 
-        {/* Right: AVL Top Ranking */}
-        <div className="md:col-span-5 rounded-xl bg-[#080c15]/85 border border-white/10 p-4 flex flex-col justify-between">
+        {/* Right: Top Ranking */}
+        <div className="@md:col-span-5 rounded-xl bg-[#070b15] border border-white/12 p-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-2.5 border-b border-white/10">
-              <span className="font-display font-bold text-sm text-[#f4efe6]">
-                AVL Ranking (Top 10)
+              <span className="font-display font-bold text-sm text-[#f6f1e7]">
+                Hall of Runs
               </span>
-              <span className="text-[11px] font-mono-num text-[#22d3ee]">
-                {avlTree?.size ?? 0} nodes
-              </span>
+              <span className="text-[11px] font-mono-num text-[#22d3ee]">TOP 10</span>
             </div>
 
             <div className="mt-2.5 space-y-1.5 max-h-[260px] overflow-y-auto slim-scroll">
@@ -208,7 +214,7 @@ export function EndgameModal({
                     <span className="font-mono-num font-bold text-[#f5b942] w-6">
                       #{entry.rank}
                     </span>
-                    <span className="text-[#f4efe6] truncate">{entry.name}</span>
+                    <span className="text-[#f6f1e7] truncate">{entry.name}</span>
                   </div>
                   <span className="font-mono-num font-bold text-[#10e58a]">
                     {entry.score.toLocaleString()}
@@ -223,9 +229,9 @@ export function EndgameModal({
               {['LL', 'RR', 'LR', 'RL'].map((rot) => (
                 <div
                   key={rot}
-                  className="rounded bg-white/[0.04] border border-white/10 py-1 text-[#a6b0c4]"
+                  className="rounded bg-white/[0.04] border border-white/10 py-1 text-[#9aa8bf]"
                 >
-                  {rot}: <strong className="text-[#f4efe6]">{avlTree.rotationCounts[rot] ?? 0}</strong>
+                  {rot}: <strong className="text-[#f6f1e7]">{avlTree.rotationCounts[rot] ?? 0}</strong>
                 </div>
               ))}
             </div>

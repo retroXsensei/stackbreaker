@@ -27,16 +27,19 @@ export function CodexModal({ isOpen, codex, loading, onTraverse, onClose }) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-5"
+          className="absolute inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={onClose}
         >
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Relic and Item Codex"
             initial={{ opacity: 0, scale: 0.94, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 8 }}
             transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[920px] max-h-[82vh] panel-arcade rounded-2xl flex flex-col overflow-hidden"
+            className="w-full max-w-[920px] max-h-[82vh] panel-arcade rounded-2xl flex flex-col overflow-hidden @container"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
@@ -109,7 +112,7 @@ export function CodexModal({ isOpen, codex, loading, onTraverse, onClose }) {
             </div>
 
             {/* Traversed Entries Grid */}
-            <div className="p-5 overflow-y-auto slim-scroll grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="p-5 overflow-y-auto slim-scroll grid grid-cols-1 @sm:grid-cols-2 @lg:grid-cols-3 gap-3">
               {loading && !codex ? (
                 <div className="col-span-full py-12 text-center text-sm text-slate-400">
                   Traversing C++ BST...

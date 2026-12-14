@@ -1,7 +1,7 @@
 import React, { memo, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { GitFork, PlusCircle, Sparkles, CheckCircle2 } from 'lucide-react';
-import { formatHandName } from '../../utils/format';
+import { formatHandName, MAX_NAME_BYTES, validatePlayerName } from '../../utils/format';
 
 function computeAvlLayout(avlTree) {
   const nodes = avlTree?.nodes || [];
@@ -142,11 +142,28 @@ export const TreesHeapsTab = memo(function TreesHeapsTab({
   const svgHeight = Math.max(190, (maxDepth + 1) * 56 + 24);
   const lastRotation = avlTree?.lastRotation || 'NONE';
 
+  const nameCheck = validatePlayerName(playerName, { required: false });
+  const parsedScore = (() => {
+    const trimmed = String(scoreInput ?? '').trim();
+    if (!/^\d+$/.test(trimmed)) return { valid: false, value: null, error: 'Score must be 0–1,000,000,000.' };
+    try {
+      const big = BigInt(trimmed);
+      if (big < 0n || big > 1000000000n) {
+        return { valid: false, value: null, error: 'Score must be 0–1,000,000,000.' };
+      }
+      return { valid: true, value: Number(big), error: null };
+    } catch {
+      return { valid: false, value: null, error: 'Invalid score.' };
+    }
+  })();
+
   const submitInsert = (scoreVal, labelName) => {
     if (busy) return;
+    const labelCheck = validatePlayerName(labelName ?? playerName, { required: false });
+    if (!labelCheck.valid) return;
     const numeric = Number.parseInt(String(scoreVal), 10);
-    if (Number.isNaN(numeric)) return;
-    onSaveLeaderboard((labelName || playerName).trim() || 'VIVA', numeric);
+    if (Number.isNaN(numeric) || numeric < 0 || numeric > 1000000000) return;
+    onSaveLeaderboard(labelCheck.trimmed || 'VIVA', numeric);
   };
 
   return (
@@ -298,7 +315,7 @@ export const TreesHeapsTab = memo(function TreesHeapsTab({
                 <button
                   key={preset.score}
                   type="button"
-                  disabled={busy}
+                  disabled={busy || !nameCheck.valid}
                   onClick={() => {
                     setScoreInput(String(preset.score));
                     submitInsert(preset.score, playerName);
@@ -323,7 +340,13 @@ export const TreesHeapsTab = memo(function TreesHeapsTab({
               onChange={(e) => setPlayerName(e.target.value)}
               placeholder="Player"
               aria-label="Viva Player Name"
-              className="col-span-5 h-8 px-2.5 rounded-lg bg-[#050810] border border-white/15 text-xs text-[#f4efe6] focus:outline-none focus:border-[#22d3ee]"
+              aria-invalid={!nameCheck.valid}
+              title={`Player name (≤${MAX_NAME_BYTES} UTF-8 bytes)`}
+              className={`col-span-5 h-8 px-2.5 rounded-lg bg-[#050810] border text-xs text-[#f4efe6] focus:outline-none ${
+                nameCheck.valid
+                  ? 'border-white/15 focus:border-[#22d3ee]'
+                  : 'border-[#ff2e5b] focus:border-[#ff2e5b]'
+              }`}
             />
             <input
               type="number"
@@ -333,22 +356,32 @@ export const TreesHeapsTab = memo(function TreesHeapsTab({
               onChange={(e) => setScoreInput(e.target.value)}
               placeholder="Score"
               aria-label="Viva Score"
-              className="col-span-4 h-8 px-2.5 rounded-lg bg-[#050810] border border-white/15 font-mono-num text-xs text-[#f4efe6] focus:outline-none focus:border-[#f5b942]"
+              aria-invalid={!parsedScore.valid}
+              className={`col-span-4 h-8 px-2.5 rounded-lg bg-[#050810] border font-mono-num text-xs text-[#f4efe6] focus:outline-none ${
+                parsedScore.valid
+                  ? 'border-white/15 focus:border-[#f5b942]'
+                  : 'border-[#ff2e5b] focus:border-[#ff2e5b]'
+              }`}
             />
             <button
               type="submit"
-              disabled={busy}
-              className="btn-tactile col-span-3 h-8 rounded-lg bg-[#10e58a] text-[#060911] font-display font-bold text-xs inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40"
+              disabled={busy || !nameCheck.valid || !parsedScore.valid}
+              className="btn-tactile col-span-3 h-8 rounded-lg bg-[#10e58a] text-[#060911] font-display font-bold text-xs inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <PlusCircle className="w-3.5 h-3.5" />
               Insert
             </button>
           </div>
+          {!nameCheck.valid || !parsedScore.valid ? (
+            <p className="text-[10.5px] text-[#fda4af]">
+              {!nameCheck.valid ? nameCheck.error : parsedScore.error}
+            </p>
+          ) : null}
         </form>
       </div>
 
       {/* MaxHeap & MinHeap */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 @[460px]:grid-cols-2 gap-3">
         <HeapMiniTree heap={maxHeap} accent="#10e58a" />
         <HeapMiniTree heap={minHeap} accent="#ff2e5b" />
       </div>

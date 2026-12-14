@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>STACKBREAKER Viva — PPTX source</title>
+<style>
+  :root {
+    --void: #07080d; --crimson: #ff2e5b; --orange: #f97316; --cyan: #22d3ee; --amber: #f5b942;
+    --emerald: #10e58a; --violet: #a78bfa; --ivory: #f4efe6; --muted: #9aa5b8; --dim: #6b7486;
+    --panel: rgba(9, 12, 20, 0.84); --line: rgba(244, 239, 230, 0.14);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 40px; background: #1a1d24; font-family: 'Segoe UI', sans-serif; }
+  .slide { width: 1280px; height: 720px; position: relative; overflow: hidden; background: var(--void); margin-bottom: 40px; }
+  .slide > * , .abs { position: absolute; }
+  .t { margin: 0; color: var(--ivory); font-family: 'Segoe UI', sans-serif; font-size: 20px; line-height: 27px; }
+  .disp { font-family: 'Bahnschrift', sans-serif; }
+  .mono { font-family: 'Consolas', monospace; }
+  .sym { font-family: 'Segoe UI Symbol', sans-serif; }
+  .nw { white-space: nowrap; }
+  .bg { left: 0; top: 0; width: 1280px; height: 720px; }
+  .dot { left: 56px; top: 33px; width: 9px; height: 9px; border-radius: 5px; background: var(--crimson); }
+  .brand { left: 74px; top: 25px; font-family: 'Bahnschrift', sans-serif; font-weight: 700; font-size: 17px; line-height: 22px; letter-spacing: 1px; white-space: nowrap; }
+  .red { color: var(--crimson); }
+  .pageno { left: 1024px; top: 26px; width: 200px; text-align: right; font-family: 'Consolas', monospace; font-size: 15px; line-height: 20px; color: var(--muted); white-space: nowrap; }
+  .kicker { left: 56px; top: 74px; font-family: 'Consolas', monospace; font-size: 15px; line-height: 20px; letter-spacing: 2px; white-space: nowrap; font-weight: 700; }
+  .title { left: 56px; top: 98px; width: 1168px; font-family: 'Bahnschrift', sans-serif; font-weight: 600; font-size: 35px; line-height: 42px; color: var(--ivory); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .pill { border-radius: 14px; }
+  .frame { background: transparent; border: 1px solid rgba(244, 239, 230, 0.22); border-radius: 8px; }
+  .cap { font-family: 'Consolas', monospace; font-size: 14px; line-height: 18px; color: var(--muted); white-space: nowrap; letter-spacing: 0.5px; }
+  .label { font-family: 'Consolas', monospace; font-size: 14px; line-height: 18px; letter-spacing: 1.5px; font-weight: 700; white-space: nowrap; }
+  .notes { display: none; }
+  .c-cyan { color: var(--cyan); } .c-crimson { color: var(--crimson); } .c-amber { color: var(--amber); }
+  .c-emerald { color: var(--emerald); } .c-violet { color: var(--violet); } .c-muted { color: var(--muted); } .c-orange { color: var(--orange); }
+  .c-ivory { color: var(--ivory); }
+  table.dry { border-collapse: collapse; }
+  table.dry th, table.dry td { font-family: 'Consolas', monospace; font-size: 17px; padding: 0 10px; height: 38px; text-align: left; color: var(--ivory); background: #0d121c; }
+  table.dry th { background: #0c2730; color: var(--cyan); font-size: 15px; height: 34px; font-weight: 700; }
+  table.dry tr:nth-child(odd) td { background: #111827; }
+  table.dry tr.final td { background: #0d2b22; color: var(--emerald); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- ============================ 01 TITLE ============================ -->
+<section class="slide">
+  <img data-pptx="image" class="bg" src="img/bg-hero.jpg">
+  <div data-pptx="rect" class="dot"></div>
+  <div data-pptx="text" class="t brand">STACK<span class="red">BREAKER</span></div>
+  <div data-pptx="text" class="t pageno">CS216 VIVA · 2026</div>
+
+  <div data-pptx="rect" class="abs" style="left:72px;top:176px;width:392px;height:34px;border-radius:7px;background:rgba(34,211,238,0.10);border:1px solid rgba(34,211,238,0.55);"></div>
+  <div data-pptx="text" class="t label c-cyan" style="left:88px;top:184px;">C++17 CUSTOM DSA ENGINE · ZERO STL</div>
+
+  <div data-pptx="text" class="t disp nw" style="left:66px;top:222px;font-size:112px;line-height:124px;font-weight:700;letter-spacing:-1px;">STACK<span class="red">BREAKER</span></div>
+  <div data-pptx="text" class="t" style="left:72px;top:356px;width:600px;font-size:24px;line-height:34px;color:#e6e1d8;">A tactical poker roguelite where every game rule runs on a data structure written by hand in C++17.</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:72px;top:450px;width:168px;height:84px;"></div>
+  <div data-pptx="text" class="t disp c-cyan nw" style="left:90px;top:458px;font-size:38px;line-height:44px;font-weight:700;">14</div>
+  <div data-pptx="text" class="t label c-muted" style="left:90px;top:504px;font-size:14px;">CUSTOM HEADERS</div>
+  <div data-pptx="rect" class="abs panel" style="left:254px;top:450px;width:168px;height:84px;"></div>
+  <div data-pptx="text" class="t disp c-crimson nw" style="left:272px;top:458px;font-size:38px;line-height:44px;font-weight:700;">0</div>
+  <div data-pptx="text" class="t label c-muted" style="left:272px;top:504px;">STL CONTAINERS</div>
+  <div data-pptx="rect" class="abs panel" style="left:436px;top:450px;width:168px;height:84px;"></div>
+  <div data-pptx="text" class="t disp c-emerald nw" style="left:454px;top:458px;font-size:38px;line-height:44px;font-weight:700;">2,461</div>
+  <div data-pptx="text" class="t label c-muted" style="left:454px;top:504px;">PASSING CHECKS</div>
+
+  <!-- Teammates: add one line per member under the presenter line if this becomes a group submission. -->
+  <div data-pptx="text" class="t nw" style="left:72px;top:580px;font-size:21px;line-height:28px;font-weight:700;">Muhammad Zair Khan<span style="color:#9aa5b8;font-weight:400;"> · F2025CS029</span></div>
+  <div data-pptx="text" class="t nw" style="left:72px;top:614px;font-size:19px;line-height:26px;color:#d9d4cb;">CS216 — Data Structures &amp; Algorithms</div>
+  <div data-pptx="text" class="t nw" style="left:72px;top:644px;font-size:19px;line-height:26px;color:#9aa5b8;">NASTP Institute of Information Technology (NIIT), Air University</div>
+
+  <div data-pptx="icon" class="abs" style="left:800px;top:178px;width:450px;height:470px;">
+    <div class="abs" style="left:150px;top:96px;width:162px;height:226px;border-radius:14px;background:#f4efe6;border:2px solid #d8d0c2;transform:rotate(-20deg) translate(-120px,30px);box-shadow:0 20px 40px rgba(0,0,0,0.55);">
+      <div class="abs disp" style="left:14px;top:8px;font-size:34px;font-weight:700;color:#1b2230;">A</div>
+      <div class="abs sym" style="left:16px;top:46px;font-size:22px;color:#1b2230;">&#9824;</div>
+      <div class="abs sym" style="left:50px;top:70px;font-size:64px;color:#1b2230;">&#9824;</div>
+      <div class="abs mono" style="left:14px;top:186px;font-size:14px;padding:2px 8px;border-radius:9px;background:#e4dccd;color:#1b2230;font-weight:700;">+11</div>
+    </div>
+    <div class="abs" style="left:150px;top:96px;width:162px;height:226px;border-radius:14px;background:#f4efe6;border:2px solid #d8d0c2;transform:rotate(-7deg) translate(-40px,0px);box-shadow:0 20px 40px rgba(0,0,0,0.55);">
+      <div class="abs disp" style="left:14px;top:8px;font-size:34px;font-weight:700;color:#e11d48;">K</div>
+      <div class="abs sym" style="left:16px;top:46px;font-size:22px;color:#e11d48;">&#9829;</div>
+      <div class="abs sym" style="left:52px;top:70px;font-size:64px;color:#e11d48;">&#9829;</div>
+      <div class="abs mono" style="left:14px;top:186px;font-size:14px;padding:2px 8px;border-radius:9px;background:#fde2e8;color:#be123c;font-weight:700;">&#215;3</div>
+    </div>
+    <div class="abs" style="left:150px;top:96px;width:162px;height:226px;border-radius:14px;background:#f4efe6;border:2px solid #d8d0c2;transform:rotate(7deg) translate(40px,0px);box-shadow:0 20px 40px rgba(0,0,0,0.55);">
+      <div class="abs disp" style="left:14px;top:8px;font-size:34px;font-weight:700;color:#047857;">Q</div>
+      <div class="abs sym" style="left:16px;top:46px;font-size:22px;color:#047857;">&#9827;</div>
+      <div class="abs sym" style="left:50px;top:70px;font-size:64px;color:#047857;">&#9827;</div>
+      <div class="abs mono" style="left:14px;top:186px;font-size:14px;padding:2px 8px;border-radius:9px;background:#d1fae5;color:#047857;font-weight:700;">AVL</div>
+    </div>
+    <div class="abs" style="left:150px;top:96px;width:162px;height:226px;border-radius:14px;background:#f4efe6;border:2px solid #d8d0c2;transform:rotate(20deg) translate(120px,30px);box-shadow:0 20px 40px rgba(0,0,0,0.55);">
+      <div class="abs disp" style="left:14px;top:8px;font-size:34px;font-weight:700;color:#ea580c;">J</div>
+      <div class="abs sym" style="left:16px;top:46px;font-size:22px;color:#ea580c;">&#9830;</div>
+      <div class="abs sym" style="left:54px;top:70px;font-size:64px;color:#ea580c;">&#9830;</div>
+      <div class="abs mono" style="left:14px;top:186px;font-size:14px;padding:2px 8px;border-radius:9px;background:#ffedd5;color:#c2410c;font-weight:700;">BFS</div>
+    </div>
+  </div>
+  <aside class="notes">
+    • Open: "STACKBREAKER is a poker roguelite. Every rule in it runs on a data structure I wrote myself in C++17."
+    • Zero STL means no std::vector, no std::map, no std::sort. Fourteen headers of my own, and a script that fails the build if an STL container shows up.
+    • Roadmap: the idea, the architecture, each structure doing a real job in the game, the proof, then a three-minute live demo.
+    • Keep this under 30 seconds. The demo is the strongest evidence, so save energy for it.
+  </aside>
+</section>
+
+<!-- ============================ 02 IDEA ============================ -->
+<section class="slide">
+  <img data-pptx="image" class="bg" src="img/bg-crimson.jpg">
+  <div data-pptx="rect" class="dot"></div>
+  <div data-pptx="text" class="t brand">STACK<span class="red">BREAKER</span></div>
+  <div data-pptx="text" class="t pageno">02 / 12</div>
+  <div data-pptx="text" class="t kicker c-crimson">01 · THE IDEA</div>
+  <div data-pptx="text" class="t title">Data structures work better as game rules than as CRUD forms</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:168px;width:270px;height:124px;background:rgba(9,12,20,0.70);"></div>
+  <div data-pptx="text" class="t label c-muted" style="left:74px;top:182px;">TYPICAL DSA PROJECT</div>
+  <div data-pptx="text" class="t disp nw" style="left:74px;top:204px;font-size:24px;line-height:30px;color:#9aa5b8;font-weight:600;">CRUD portal</div>
+  <div data-pptx="text" class="t" style="left:74px;top:238px;width:240px;font-size:19px;line-height:24px;color:#9aa5b8;">Swap in std::vector and nobody notices.</div>
+  <div data-pptx="text" class="t sym c-crimson nw" style="left:334px;top:212px;font-size:26px;line-height:32px;">&#10140;</div>
+  <div data-pptx="rect" class="abs panel" style="left:370px;top:168px;width:270px;height:124px;border-color:rgba(255,46,91,0.65);"></div>
+  <div data-pptx="text" class="t label c-crimson" style="left:388px;top:182px;">STACKBREAKER</div>
+  <div data-pptx="text" class="t disp nw" style="left:388px;top:204px;font-size:24px;line-height:30px;font-weight:600;">Turn-based roguelite</div>
+  <div data-pptx="text" class="t" style="left:388px;top:238px;width:240px;font-size:19px;line-height:24px;color:#e6e1d8;">Pick the wrong structure and a rule breaks.</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:312px;width:584px;height:96px;"></div>
+  <div data-pptx="rect" class="abs" style="left:68px;top:322px;width:58px;height:76px;border-radius:8px;background:#f4efe6;"></div>
+  <div data-pptx="text" class="t sym nw" style="left:80px;top:334px;font-size:36px;line-height:48px;color:#1b2230;">&#9824;</div>
+  <div data-pptx="text" class="t disp nw" style="left:144px;top:324px;font-size:23px;line-height:28px;font-weight:600;">Discrete turns</div>
+  <div data-pptx="text" class="t" style="left:144px;top:356px;width:470px;font-size:19px;line-height:24px;color:#d9d4cb;">Every action is one state change I can test and replay.</div>
+  <div data-pptx="rect" class="abs pill" style="left:520px;top:324px;width:104px;height:26px;background:rgba(255,46,91,0.14);border:1px solid rgba(255,46,91,0.6);"></div>
+  <div data-pptx="text" class="t label c-crimson" style="left:520px;top:328px;width:104px;text-align:center;">SEEDED</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:420px;width:584px;height:96px;"></div>
+  <div data-pptx="rect" class="abs" style="left:68px;top:430px;width:58px;height:76px;border-radius:8px;background:#f4efe6;"></div>
+  <div data-pptx="text" class="t sym nw" style="left:80px;top:442px;font-size:36px;line-height:48px;color:#e11d48;">&#9829;</div>
+  <div data-pptx="text" class="t disp nw" style="left:144px;top:432px;font-size:23px;line-height:28px;font-weight:600;">Structures are the rules</div>
+  <div data-pptx="text" class="t" style="left:144px;top:464px;width:470px;font-size:19px;line-height:24px;color:#d9d4cb;">Relic order is a linked list. Enemy intent is a priority queue.</div>
+  <div data-pptx="rect" class="abs pill" style="left:520px;top:432px;width:104px;height:26px;background:rgba(245,185,66,0.14);border:1px solid rgba(245,185,66,0.6);"></div>
+  <div data-pptx="text" class="t label c-amber" style="left:520px;top:436px;width:104px;text-align:center;">DLL · PQ</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:528px;width:584px;height:96px;"></div>
+  <div data-pptx="rect" class="abs" style="left:68px;top:538px;width:58px;height:76px;border-radius:8px;background:#f4efe6;"></div>
+  <div data-pptx="text" class="t sym nw" style="left:80px;top:550px;font-size:36px;line-height:48px;color:#ea580c;">&#9830;</div>
+  <div data-pptx="text" class="t disp nw" style="left:144px;top:540px;font-size:23px;line-height:28px;font-weight:600;">Internals on screen</div>
+  <div data-pptx="text" class="t" style="left:144px;top:572px;width:470px;font-size:19px;line-height:24px;color:#d9d4cb;">An X-Ray drawer shows the live C++ structures after every move.</div>
+  <div data-pptx="rect" class="abs pill" style="left:520px;top:540px;width:104px;height:26px;background:rgba(34,211,238,0.14);border:1px solid rgba(34,211,238,0.6);"></div>
+  <div data-pptx="text" class="t label c-cyan" style="left:520px;top:544px;width:104px;text-align:center;">5 TABS</div>
+
+  <img data-pptx="image" class="abs" src="img/crop-combat.png" style="left:676px;top:168px;width:548px;height:421px;">
+  <div data-pptx="rect" class="abs frame" style="left:676px;top:168px;width:548px;height:421px;"></div>
+  <div data-pptx="text" class="t cap" style="left:676px;top:600px;">LIVE BUILD · SEED 70 · PAIR SELECTED · STRIKE 490</div>
+  <aside class="notes">
+    • Most DSA projects are a CRUD portal. Insert a student, delete a record. Replace the hand-written list with std::vector and the app behaves exactly the same.
+    • A turn-based game is different: each move is one discrete state change, so the structure choice changes what the player experiences.
+    • Example: relics are a doubly linked list, and their order changes the score. Enemy moves come out of a priority queue. Get the structure wrong and the game plays wrong.
+    • The screenshot is the real build, seed 70: a Pair selected, and the C++ preview already says STRIKE 490.
+  </aside>
+</section>
+
+<!-- ============================ 03 LOOP ============================ -->
+<section class="slide">
+  <img data-pptx="image" class="bg" src="img/bg-crimson.jpg">
+  <div data-pptx="rect" class="dot"></div>
+  <div data-pptx="text" class="t brand">STACK<span class="red">BREAKER</span></div>
+  <div data-pptx="text" class="t pageno">03 / 12</div>
+  <div data-pptx="text" class="t kicker c-crimson">02 · CORE GAMEPLAY LOOP</div>
+  <div data-pptx="text" class="t title">Every run loops through four decisions, each built on a structure</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:172px;width:272px;height:292px;border-color:rgba(34,211,238,0.55);"></div>
+  <div data-pptx="text" class="t label c-cyan" style="left:76px;top:190px;">01</div>
+  <div data-pptx="text" class="t sym c-cyan nw" style="left:290px;top:184px;font-size:20px;line-height:24px;">&#9824;</div>
+  <div data-pptx="text" class="t disp nw" style="left:76px;top:212px;font-size:30px;line-height:36px;font-weight:700;">ROUTE</div>
+  <div data-pptx="text" class="t" style="left:76px;top:258px;width:236px;font-size:19px;line-height:25px;color:#d9d4cb;">Choose the next room on a seeded six-layer map. BFS lights the shortest path.</div>
+  <div data-pptx="rect" class="abs pill" style="left:76px;top:414px;width:84px;height:28px;background:rgba(34,211,238,0.14);border:1px solid rgba(34,211,238,0.6);"></div>
+  <div data-pptx="text" class="t label c-cyan" style="left:76px;top:419px;width:84px;text-align:center;">Graph</div>
+  <div data-pptx="rect" class="abs pill" style="left:168px;top:414px;width:104px;height:28px;background:rgba(34,211,238,0.14);border:1px solid rgba(34,211,238,0.6);"></div>
+  <div data-pptx="text" class="t label c-cyan" style="left:168px;top:419px;width:104px;text-align:center;">DFS · BFS</div>
+  <div data-pptx="text" class="t sym c-muted nw" style="left:332px;top:302px;font-size:20px;line-height:24px;">&#10140;</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:354px;top:172px;width:272px;height:292px;border-color:rgba(255,46,91,0.6);"></div>
+  <div data-pptx="text" class="t label c-crimson" style="left:374px;top:190px;">02</div>
+  <div data-pptx="text" class="t sym c-crimson nw" style="left:588px;top:184px;font-size:20px;line-height:24px;">&#9829;</div>
+  <div data-pptx="text" class="t disp nw" style="left:374px;top:212px;font-size:30px;line-height:36px;font-weight:700;">FIGHT</div>
+  <div data-pptx="text" class="t" style="left:374px;top:258px;width:236px;font-size:19px;line-height:25px;color:#d9d4cb;">Play 1–5 cards. STRIKE turns power into damage; GUARD blocks and counters 35%.</div>
+  <div data-pptx="rect" class="abs pill" style="left:374px;top:414px;width:96px;height:28px;background:rgba(255,46,91,0.14);border:1px solid rgba(255,46,91,0.6);"></div>
+  <div data-pptx="text" class="t label c-crimson" style="left:374px;top:419px;width:96px;text-align:center;">Hash</div>
+  <div data-pptx="rect" class="abs pill" style="left:478px;top:414px;width:124px;height:28px;background:rgba(255,46,91,0.14);border:1px solid rgba(255,46,91,0.6);"></div>
+  <div data-pptx="text" class="t label c-crimson" style="left:478px;top:419px;width:124px;text-align:center;">ArrayStack</div>
+  <div data-pptx="text" class="t sym c-muted nw" style="left:630px;top:302px;font-size:20px;line-height:24px;">&#10140;</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:652px;top:172px;width:272px;height:292px;border-color:rgba(245,185,66,0.6);"></div>
+  <div data-pptx="text" class="t label c-amber" style="left:672px;top:190px;">03</div>
+  <div data-pptx="text" class="t sym c-amber nw" style="left:886px;top:184px;font-size:20px;line-height:24px;">&#9827;</div>
+  <div data-pptx="text" class="t disp nw" style="left:672px;top:212px;font-size:30px;line-height:36px;font-weight:700;">BUILD</div>
+  <div data-pptx="text" class="t" style="left:672px;top:258px;width:236px;font-size:19px;line-height:25px;color:#d9d4cb;">Reorder relics, draft cards into your deck, park a card on the Hold Stack.</div>
+  <div data-pptx="rect" class="abs pill" style="left:672px;top:414px;width:64px;height:28px;background:rgba(245,185,66,0.14);border:1px solid rgba(245,185,66,0.6);"></div>
+  <div data-pptx="text" class="t label c-amber" style="left:672px;top:419px;width:64px;text-align:center;">DLL</div>
+  <div data-pptx="rect" class="abs pill" style="left:744px;top:414px;width:64px;height:28px;background:rgba(245,185,66,0.14);border:1px solid rgba(245,185,66,0.6);"></div>
+  <div data-pptx="text" class="t label c-amber" style="left:744px;top:419px;width:64px;text-align:center;">SLL</div>
+  <div data-pptx="rect" class="abs pill" style="left:816px;top:414px;width:88px;height:28px;background:rgba(245,185,66,0.14);border:1px solid rgba(245,185,66,0.6);"></div>
+  <div data-pptx="text" class="t label c-amber" style="left:816px;top:419px;width:88px;text-align:center;">Stack</div>
+  <div data-pptx="text" class="t sym c-muted nw" style="left:928px;top:302px;font-size:20px;line-height:24px;">&#10140;</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:952px;top:172px;width:272px;height:292px;border-color:rgba(16,229,138,0.55);"></div>
+  <div data-pptx="text" class="t label c-emerald" style="left:972px;top:190px;">04</div>
+  <div data-pptx="text" class="t sym c-emerald nw" style="left:1186px;top:184px;font-size:20px;line-height:24px;">&#9830;</div>
+  <div data-pptx="text" class="t disp nw" style="left:972px;top:212px;font-size:30px;line-height:36px;font-weight:700;">SCALE</div>
+  <div data-pptx="text" class="t" style="left:972px;top:258px;width:236px;font-size:19px;line-height:25px;color:#d9d4cb;">Win a draft, clear three acts. Enemies Enrage every turn, so stalling loses.</div>
+  <div data-pptx="rect" class="abs pill" style="left:972px;top:414px;width:68px;height:28px;background:rgba(16,229,138,0.14);border:1px solid rgba(16,229,138,0.6);"></div>
+  <div data-pptx="text" class="t label c-emerald" style="left:972px;top:419px;width:68px;text-align:center;">Heap</div>
+  <div data-pptx="rect" class="abs pill" style="left:1048px;top:414px;width:60px;height:28px;background:rgba(16,229,138,0.14);border:1px solid rgba(16,229,138,0.6);"></div>
+  <div data-pptx="text" class="t label c-emerald" style="left:1048px;top:419px;width:60px;text-align:center;">BST</div>
+  <div data-pptx="rect" class="abs pill" style="left:1116px;top:414px;width:56px;height:28px;background:rgba(16,229,138,0.14);border:1px solid rgba(16,229,138,0.6);"></div>
+  <div data-pptx="text" class="t label c-emerald" style="left:1116px;top:419px;width:56px;text-align:center;">PQ</div>
+
+  <div data-pptx="rect" class="abs" style="left:56px;top:488px;width:1168px;height:52px;border-radius:10px;background:rgba(9,12,20,0.88);border:1px solid rgba(34,211,238,0.45);"></div>
+  <div data-pptx="text" class="t mono nw" style="left:78px;top:503px;font-size:17px;line-height:22px;"><span style="color:#22d3ee;font-weight:700;">PLAYER TENSION ▸ </span>the enemy telegraphs its next hit, so each turn trades damage now for HP later</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:560px;width:372px;height:92px;"></div>
+  <div data-pptx="text" class="t disp c-emerald nw" style="left:78px;top:568px;font-size:40px;line-height:46px;font-weight:700;">60 / 60</div>
+  <div data-pptx="text" class="t label c-muted" style="left:78px;top:618px;">STARTING HP · SHIELD RESETS</div>
+  <div data-pptx="rect" class="abs panel" style="left:454px;top:560px;width:372px;height:92px;"></div>
+  <div data-pptx="text" class="t disp c-cyan nw" style="left:476px;top:568px;font-size:40px;line-height:46px;font-weight:700;">3 × 6</div>
+  <div data-pptx="text" class="t label c-muted" style="left:476px;top:618px;">ACTS × MAP LAYERS</div>
+  <div data-pptx="rect" class="abs panel" style="left:852px;top:560px;width:372px;height:92px;"></div>
+  <div data-pptx="text" class="t disp c-amber nw" style="left:874px;top:568px;font-size:40px;line-height:46px;font-weight:700;">≈ 33%</div>
+  <div data-pptx="text" class="t label c-muted" style="left:874px;top:618px;">GREEDY-BOT WIN RATE · 800 SEEDS</div>
+  <aside class="notes">
+    • Walk left to right: Route, Fight, Build, Scale. Each step leans on a structure, and the chips underneath name it.
+    • Route is a graph search. Fight looks the hand rule up in a hash table and scores it with an array stack. Build is all linked lists. Scale uses heaps, a BST and the intent queue.
+    • The tension: the enemy shows its next attack. Every turn I choose between damage now and HP later, and Enrage punishes stalling.
+    • Balance is measured, not guessed: a greedy bot that always plays its best hand wins about a third of runs over 800 seeds.
+  </aside>
+</section>
+
+<!-- ============================ 04 ARCHITECTURE ============================ -->
+<section class="slide">
+  <img data-pptx="image" class="bg" src="img/bg-cyan.jpg">
+  <div data-pptx="rect" class="dot"></div>
+  <div data-pptx="text" class="t brand">STACK<span class="red">BREAKER</span></div>
+  <div data-pptx="text" class="t pageno">04 / 12</div>
+  <div data-pptx="text" class="t kicker c-cyan">03 · HOW IT WAS MADE</div>
+  <div data-pptx="text" class="t title">The browser only draws; every rule runs in C++ behind one port</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:172px;width:344px;height:268px;border-color:rgba(34,211,238,0.6);"></div>
+  <div data-pptx="text" class="t label c-cyan" style="left:78px;top:190px;">FRONTEND · VITE :5173</div>
+  <div data-pptx="text" class="t disp nw" style="left:78px;top:214px;font-size:27px;line-height:34px;font-weight:600;">React 19 client</div>
+  <div data-pptx="text" class="t" style="left:78px;top:258px;width:300px;font-size:19px;line-height:28px;color:#d9d4cb;">Tailwind 4 · Framer Motion<br>R3F WebGL vortex shader<br>Plays events[] in order</div>
+  <div data-pptx="rect" class="abs pill" style="left:78px;top:390px;width:232px;height:30px;background:rgba(16,229,138,0.14);border:1px solid rgba(16,229,138,0.6);"></div>
+  <div data-pptx="text" class="t label c-emerald" style="left:78px;top:396px;width:232px;text-align:center;">0 LINES OF GAME LOGIC</div>
+
+  <div data-pptx="text" class="t mono nw" style="left:424px;top:186px;width:432px;text-align:center;font-size:18px;line-height:24px;font-weight:700;">127.0.0.1:8080 · HTTP / JSON</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:424px;top:236px;width:432px;text-align:center;font-size:15px;line-height:20px;">POST /api/hand/play { indices, stance }</div>
+  <div data-pptx="line" class="abs" style="left:424px;top:268px;width:418px;height:2px;background:#22d3ee;"></div>
+  <div data-pptx="text" class="t sym c-cyan nw" style="left:838px;top:256px;font-size:20px;line-height:24px;">&#9654;</div>
+  <div data-pptx="line" class="abs" style="left:438px;top:326px;width:418px;height:2px;background:#f5b942;"></div>
+  <div data-pptx="text" class="t sym c-amber nw" style="left:422px;top:314px;font-size:20px;line-height:24px;">&#9664;</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:424px;top:296px;width:432px;text-align:center;font-size:15px;line-height:20px;">{ ok, state, events[], telemetry }</div>
+  <div data-pptx="rect" class="abs pill" style="left:452px;top:350px;width:110px;height:30px;background:rgba(34,211,238,0.14);border:1px solid rgba(34,211,238,0.6);"></div>
+  <div data-pptx="text" class="t label c-cyan" style="left:452px;top:356px;width:110px;text-align:center;">state</div>
+  <div data-pptx="rect" class="abs pill" style="left:576px;top:350px;width:128px;height:30px;background:rgba(255,46,91,0.14);border:1px solid rgba(255,46,91,0.6);"></div>
+  <div data-pptx="text" class="t label c-crimson" style="left:576px;top:356px;width:128px;text-align:center;">events[]</div>
+  <div data-pptx="rect" class="abs pill" style="left:718px;top:350px;width:120px;height:30px;background:rgba(245,185,66,0.14);border:1px solid rgba(245,185,66,0.6);"></div>
+  <div data-pptx="text" class="t label c-amber" style="left:718px;top:356px;width:120px;text-align:center;">telemetry</div>
+  <div data-pptx="text" class="t c-muted" style="left:440px;top:396px;width:400px;text-align:center;font-size:17px;line-height:22px;">shaderIntensity 0–1 on each event drives the backdrop</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:880px;top:172px;width:344px;height:268px;border-color:rgba(255,46,91,0.6);"></div>
+  <div data-pptx="text" class="t label c-crimson" style="left:902px;top:190px;">BACKEND · C++17 · MINGW</div>
+  <div data-pptx="text" class="t disp nw" style="left:902px;top:214px;font-size:27px;line-height:34px;font-weight:600;">GameEngine</div>
+  <div data-pptx="text" class="t" style="left:902px;top:258px;width:304px;font-size:19px;line-height:28px;color:#d9d4cb;">Built only on 14 DSA headers<br>main.cpp alone sees httplib / json<br>One mutex, one game in memory</div>
+  <div data-pptx="rect" class="abs pill" style="left:902px;top:390px;width:240px;height:30px;background:rgba(255,46,91,0.14);border:1px solid rgba(255,46,91,0.6);"></div>
+  <div data-pptx="text" class="t label c-crimson" style="left:902px;top:396px;width:240px;text-align:center;">100% HAND-WRITTEN DSA</div>
+
+  <div data-pptx="text" class="t label c-muted" style="left:56px;top:468px;">CONSTRAINTS.md · ENFORCED BY backend/check.sh</div>
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:496px;width:278px;height:92px;border-color:rgba(255,46,91,0.5);"></div>
+  <div data-pptx="text" class="t mono c-crimson nw" style="left:76px;top:510px;font-size:22px;line-height:28px;font-weight:700;">0 STL containers</div>
+  <div data-pptx="text" class="t c-muted nw" style="left:76px;top:546px;font-size:18px;line-height:24px;">vector, map, list: banned</div>
+  <div data-pptx="rect" class="abs panel" style="left:352px;top:496px;width:278px;height:92px;border-color:rgba(34,211,238,0.5);"></div>
+  <div data-pptx="text" class="t mono c-cyan nw" style="left:372px;top:510px;font-size:22px;line-height:28px;font-weight:700;">0 &lt;algorithm&gt;</div>
+  <div data-pptx="text" class="t c-muted nw" style="left:372px;top:546px;font-size:18px;line-height:24px;">no std::sort, no smart pointers</div>
+  <div data-pptx="rect" class="abs panel" style="left:648px;top:496px;width:278px;height:92px;border-color:rgba(245,185,66,0.5);"></div>
+  <div data-pptx="text" class="t mono c-amber nw" style="left:668px;top:510px;font-size:22px;line-height:28px;font-weight:700;">new[] / delete[]</div>
+  <div data-pptx="text" class="t c-muted nw" style="left:668px;top:546px;font-size:18px;line-height:24px;">manual memory everywhere</div>
+  <div data-pptx="rect" class="abs panel" style="left:944px;top:496px;width:280px;height:92px;border-color:rgba(16,229,138,0.5);"></div>
+  <div data-pptx="text" class="t mono c-emerald nw" style="left:964px;top:510px;font-size:22px;line-height:28px;font-weight:700;">Rule of Three</div>
+  <div data-pptx="text" class="t c-muted nw" style="left:964px;top:546px;font-size:18px;line-height:24px;">dtor · copy ctor · copy assign</div>
+
+  <div data-pptx="rect" class="abs" style="left:56px;top:608px;width:1168px;height:48px;border-radius:10px;background:rgba(9,12,20,0.9);border:1px solid rgba(16,229,138,0.45);"></div>
+  <div data-pptx="text" class="t mono nw" style="left:78px;top:621px;font-size:17px;line-height:22px;"><span style="color:#10e58a;font-weight:700;">GATE ▸ </span>zero-STL PASS · comment-free PASS · 3 builds, 0 warnings · 342 + 2,119 checks PASS</div>
+  <aside class="notes">
+    • Two processes. The React client draws and animates; it never decides anything. The C++ server owns every rule.
+    • One HTTP call per action. The reply always has the same shape: the new state, an ordered events list the client plays back, and telemetry for the X-Ray drawer.
+    • Only main.cpp touches the HTTP and JSON libraries. The engine and the 14 headers never see them.
+    • Viva question: "How do you know nobody slipped in an STL container?" Answer: check.sh greps the core folders for every banned header and fails the build. It ran clean today, with zero warnings under -Wall -Wextra.
+  </aside>
+</section>
+
+<!-- ============================ 05 SYLLABUS ============================ -->
+<section class="slide">
+  <img data-pptx="image" class="bg" src="img/bg-emerald.jpg">
+  <div data-pptx="rect" class="dot"></div>
+  <div data-pptx="text" class="t brand">STACK<span class="red">BREAKER</span></div>
+  <div data-pptx="text" class="t pageno">05 / 12</div>
+  <div data-pptx="text" class="t kicker c-emerald">04 · SYLLABUS COVERAGE · 14 / 14</div>
+  <div data-pptx="text" class="t title">14 syllabus topics, 14 hand-written headers, each with a game job</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:162px;width:580px;height:62px;"></div><div data-pptx="rect" class="abs" style="left:56px;top:162px;width:5px;height:62px;background:#f4efe6;"></div>
+  <div data-pptx="text" class="t disp nw" style="left:76px;top:168px;font-size:20px;line-height:25px;font-weight:600;">Classes &amp; Structs</div>
+  <div data-pptx="text" class="t mono nw" style="left:400px;top:170px;width:222px;text-align:right;font-size:15px;line-height:20px;color:#f4efe6;">Models.h</div>
+  <div data-pptx="text" class="t nw" style="left:76px;top:195px;font-size:19px;line-height:24px;color:#c9c4bb;">21 structs: Card, Relic, Enemy, Intent…</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:230px;width:580px;height:62px;"></div><div data-pptx="rect" class="abs" style="left:56px;top:230px;width:5px;height:62px;background:#22d3ee;"></div>
+  <div data-pptx="text" class="t disp nw" style="left:76px;top:236px;font-size:20px;line-height:25px;font-weight:600;">Dynamic Array</div>
+  <div data-pptx="text" class="t mono c-cyan nw" style="left:400px;top:238px;width:222px;text-align:right;font-size:15px;line-height:20px;">DynamicArray.h</div>
+  <div data-pptx="text" class="t nw" style="left:76px;top:263px;font-size:19px;line-height:24px;color:#c9c4bb;">Hand, map rooms, event log; doubles when full</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:298px;width:580px;height:62px;"></div><div data-pptx="rect" class="abs" style="left:56px;top:298px;width:5px;height:62px;background:#a78bfa;"></div>
+  <div data-pptx="text" class="t disp nw" style="left:76px;top:304px;font-size:20px;line-height:25px;font-weight:600;">Bubble · Insertion · Selection</div>
+  <div data-pptx="text" class="t mono c-violet nw" style="left:400px;top:306px;width:222px;text-align:right;font-size:15px;line-height:20px;">Sorting.h</div>
+  <div data-pptx="text" class="t nw" style="left:76px;top:331px;font-size:19px;line-height:24px;color:#c9c4bb;">Sort Lab baselines, timed live in C++</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:366px;width:580px;height:62px;"></div><div data-pptx="rect" class="abs" style="left:56px;top:366px;width:5px;height:62px;background:#a78bfa;"></div>
+  <div data-pptx="text" class="t disp nw" style="left:76px;top:372px;font-size:20px;line-height:25px;font-weight:600;">Merge · Quick Sort</div>
+  <div data-pptx="text" class="t mono c-violet nw" style="left:400px;top:374px;width:222px;text-align:right;font-size:15px;line-height:20px;">Sorting.h</div>
+  <div data-pptx="text" class="t nw" style="left:76px;top:399px;font-size:19px;line-height:24px;color:#c9c4bb;">Hand sort: Rank uses Quick, Suit uses Merge</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:434px;width:580px;height:62px;"></div><div data-pptx="rect" class="abs" style="left:56px;top:434px;width:5px;height:62px;background:#22d3ee;"></div>
+  <div data-pptx="text" class="t disp nw" style="left:76px;top:440px;font-size:20px;line-height:25px;font-weight:600;">Singly Linked List</div>
+  <div data-pptx="text" class="t mono c-cyan nw" style="left:400px;top:442px;width:222px;text-align:right;font-size:15px;line-height:20px;">SinglyLinkedList.h</div>
+  <div data-pptx="text" class="t nw" style="left:76px;top:467px;font-size:19px;line-height:24px;color:#c9c4bb;">Persistent deck and each fight's draw pile</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:502px;width:580px;height:62px;"></div><div data-pptx="rect" class="abs" style="left:56px;top:502px;width:5px;height:62px;background:#22d3ee;"></div>
+  <div data-pptx="text" class="t disp nw" style="left:76px;top:508px;font-size:20px;line-height:25px;font-weight:600;">Doubly Linked List</div>
+  <div data-pptx="text" class="t mono c-cyan nw" style="left:400px;top:510px;width:222px;text-align:right;font-size:15px;line-height:20px;">DoublyLinkedList.h</div>
+  <div data-pptx="text" class="t nw" style="left:76px;top:535px;font-size:19px;line-height:24px;color:#c9c4bb;">Relic chain: order changes the score</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:570px;width:580px;height:62px;"></div><div data-pptx="rect" class="abs" style="left:56px;top:570px;width:5px;height:62px;background:#22d3ee;"></div>
+  <div data-pptx="text" class="t disp nw" style="left:76px;top:576px;font-size:20px;line-height:25px;font-weight:600;">Circular Linked List</div>
+  <div data-pptx="text" class="t mono c-cyan nw" style="left:400px;top:578px;width:222px;text-align:right;font-size:15px;line-height:20px;">CircularLinkedList.h</div>
+  <div data-pptx="text" class="t nw" style="left:76px;top:603px;font-size:19px;line-height:24px;color:#c9c4bb;">Elite and Boss debuff wheel</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:644px;top:162px;width:580px;height:62px;"></div><div data-pptx="rect" class="abs" style="left:644px;top:162px;width:5px;height:62px;background:#ff2e5b;"></div>
+  <div data-pptx="text" class="t disp nw" style="left:664px;top:168px;font-size:20px;line-height:25px;font-weight:600;">Array &amp; Linked Stack</div>
+  <div data-pptx="text" class="t mono c-crimson nw" style="left:900px;top:170px;width:310px;text-align:right;font-size:15px;line-height:20px;">ArrayStack.h · LinkedStack.h</div>
+  <div data-pptx="text" class="t nw" style="left:664px;top:195px;font-size:19px;line-height:24px;color:#c9c4bb;">Score audit · Hold Stack and discard pile</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:644px;top:230px;width:580px;height:62px;"></div><div data-pptx="rect" class="abs" style="left:644px;top:230px;width:5px;height:62px;background:#ff2e5b;"></div>
+  <div data-pptx="text" class="t disp nw" style="left:664px;top:236px;font-size:20px;line-height:25px;font-weight:600;">Circular &amp; Priority Queue</div>
+  <div data-pptx="text" class="t mono c-crimson nw" style="left:900px;top:238px;width:310px;text-align:right;font-size:14px;line-height:20px;">CircularQueue.h · PriorityQueue.h</div>
+  <div data-pptx="text" class="t nw" style="left:664px;top:263px;font-size:19px;line-height:24px;color:#c9c4bb;">Shop restock · every enemy's next intent</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:644px;top:298px;width:580px;height:62px;"></div><div data-pptx="rect" class="abs" style="left:644px;top:298px;width:5px;height:62px;background:#10e58a;"></div>
+  <div data-pptx="text" class="t disp nw" style="left:664px;top:304px;font-size:20px;line-height:25px;font-weight:600;">Binary Search Tree</div>
+  <div data-pptx="text" class="t mono c-emerald nw" style="left:900px;top:306px;width:310px;text-align:right;font-size:15px;line-height:20px;">BinarySearchTree.h</div>
+  <div data-pptx="text" class="t nw" style="left:664px;top:331px;font-size:19px;line-height:24px;color:#c9c4bb;">Item Codex and the reward relic pool</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:644px;top:366px;width:580px;height:62px;"></div><div data-pptx="rect" class="abs" style="left:644px;top:366px;width:5px;height:62px;background:#10e58a;"></div>
+  <div data-pptx="text" class="t disp nw" style="left:664px;top:372px;font-size:20px;line-height:25px;font-weight:600;">AVL Tree</div>
+  <div data-pptx="text" class="t mono c-emerald nw" style="left:900px;top:374px;width:310px;text-align:right;font-size:15px;line-height:20px;">AVLTree.h</div>
+  <div data-pptx="text" class="t nw" style="left:664px;top:399px;font-size:19px;line-height:24px;color:#c9c4bb;">Hall of Runs leaderboard, rotations counted</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:644px;top:434px;width:580px;height:62px;"></div><div data-pptx="rect" class="abs" style="left:644px;top:434px;width:5px;height:62px;background:#10e58a;"></div>
+  <div data-pptx="text" class="t disp nw" style="left:664px;top:440px;font-size:20px;line-height:25px;font-weight:600;">Min / Max Heap</div>
+  <div data-pptx="text" class="t mono c-emerald nw" style="left:900px;top:442px;width:310px;text-align:right;font-size:15px;line-height:20px;">Heap.h</div>
+  <div data-pptx="text" class="t nw" style="left:664px;top:467px;font-size:19px;line-height:24px;color:#c9c4bb;">Best and worst hands; tiers relic rewards</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:644px;top:502px;width:580px;height:62px;"></div><div data-pptx="rect" class="abs" style="left:644px;top:502px;width:5px;height:62px;background:#f5b942;"></div>
+  <div data-pptx="text" class="t disp nw" style="left:664px;top:508px;font-size:20px;line-height:25px;font-weight:600;">Graph · DFS / BFS</div>
+  <div data-pptx="text" class="t mono c-amber nw" style="left:900px;top:510px;width:310px;text-align:right;font-size:15px;line-height:20px;">Graph.h</div>
+  <div data-pptx="text" class="t nw" style="left:664px;top:535px;font-size:19px;line-height:24px;color:#c9c4bb;">Seeded act map, reachability, shortest route</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:644px;top:570px;width:580px;height:62px;"></div><div data-pptx="rect" class="abs" style="left:644px;top:570px;width:5px;height:62px;background:#f5b942;"></div>
+  <div data-pptx="text" class="t disp nw" style="left:664px;top:576px;font-size:20px;line-height:25px;font-weight:600;">Hash Table</div>
+  <div data-pptx="text" class="t mono c-amber nw" style="left:900px;top:578px;width:310px;text-align:right;font-size:15px;line-height:20px;">HashTable.h</div>
+  <div data-pptx="text" class="t nw" style="left:664px;top:603px;font-size:19px;line-height:24px;color:#c9c4bb;">9 poker hand rules in 11 buckets</div>
+
+  <div data-pptx="text" class="t cap" style="left:56px;top:652px;"><span style="color:#22d3ee;">■ LINEAR</span><span style="color:#4b5263;"> · </span><span style="color:#ff2e5b;">■ STACKS &amp; QUEUES</span><span style="color:#4b5263;"> · </span><span style="color:#10e58a;">■ TREES &amp; HEAPS</span><span style="color:#4b5263;"> · </span><span style="color:#f5b942;">■ GRAPH &amp; HASH</span><span style="color:#4b5263;"> · </span><span style="color:#a78bfa;">■ SORTING</span><span style="color:#4b5263;"> · </span><span style="color:#f4efe6;">■ OOP</span></div>
+  <aside class="notes">
+    • This is the checklist slide. Every syllabus topic has its own file and a job a player can see. Nothing here exists just to tick a box.
+    • Point out the doubles: one Sorting header covers both the quadratic and the n log n sorts; stacks and queues each have an array version and a linked version.
+    • Colours match the rest of the deck: cyan linear, crimson stacks and queues, emerald trees, amber graph and hash.
+    • Viva question: "Which structure was hardest?" Answer: the AVL tree. The four rotation cases, plus keeping heights right after each rotation, needed the most tests.
+  </aside>
+</section>
+
+<!-- ============================ 06 LINEAR ============================ -->
+<section class="slide">
+  <img data-pptx="image" class="bg" src="img/bg-cyan.jpg">
+  <div data-pptx="rect" class="dot"></div>
+  <div data-pptx="text" class="t brand">STACK<span class="red">BREAKER</span></div>
+  <div data-pptx="text" class="t pageno">06 / 12</div>
+  <div data-pptx="text" class="t kicker c-cyan">05 · LINEAR STRUCTURES · ARRAY · SLL · DLL · CLL</div>
+  <div data-pptx="text" class="t title">Swapping two relics relinks six pointers: STRIKE 394 → 490</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:166px;width:708px;height:232px;"></div>
+  <div data-pptx="text" class="t label c-cyan" style="left:76px;top:180px;">RELIC CHAIN · DoublyLinkedList&lt;Relic&gt; · SEED 70, ACT I</div>
+
+  <div data-pptx="text" class="t label c-emerald" style="left:76px;top:218px;">ORDER A</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:76px;top:252px;font-size:15px;line-height:20px;">NULL ←</div>
+  <div data-pptx="rect" class="abs" style="left:140px;top:236px;width:176px;height:56px;border-radius:9px;background:#0e1520;border:1px solid rgba(34,211,238,0.6);"></div>
+  <div data-pptx="text" class="t disp nw" style="left:154px;top:242px;font-size:19px;line-height:23px;font-weight:600;">Frost Spade</div>
+  <div data-pptx="text" class="t mono c-cyan nw" style="left:154px;top:267px;font-size:14px;line-height:18px;font-weight:700;">+12 CHIPS / ♠</div>
+  <div data-pptx="text" class="t sym c-cyan nw" style="left:322px;top:248px;font-size:24px;line-height:30px;">&#8644;</div>
+  <div data-pptx="rect" class="abs" style="left:354px;top:236px;width:176px;height:56px;border-radius:9px;background:#1a0f16;border:1px solid rgba(255,46,91,0.65);"></div>
+  <div data-pptx="text" class="t disp nw" style="left:368px;top:242px;font-size:19px;line-height:23px;font-weight:600;">Triple Crown</div>
+  <div data-pptx="text" class="t mono c-crimson nw" style="left:368px;top:267px;font-size:14px;line-height:18px;font-weight:700;">×3 MULT</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:538px;top:252px;font-size:15px;line-height:20px;">→ NULL</div>
+  <div data-pptx="rect" class="abs" style="left:614px;top:230px;width:132px;height:68px;border-radius:10px;background:rgba(16,229,138,0.12);border:1px solid rgba(16,229,138,0.7);"></div>
+  <div data-pptx="text" class="t label c-emerald" style="left:614px;top:237px;width:132px;text-align:center;font-size:13px;">STRIKE</div>
+  <div data-pptx="text" class="t disp c-emerald nw" style="left:614px;top:254px;width:132px;text-align:center;font-size:32px;line-height:38px;font-weight:700;">490</div>
+
+  <div data-pptx="text" class="t label c-crimson" style="left:76px;top:310px;">ORDER B</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:76px;top:344px;font-size:15px;line-height:20px;">NULL ←</div>
+  <div data-pptx="rect" class="abs" style="left:140px;top:328px;width:176px;height:56px;border-radius:9px;background:#1a0f16;border:1px solid rgba(255,46,91,0.65);"></div>
+  <div data-pptx="text" class="t disp nw" style="left:154px;top:334px;font-size:19px;line-height:23px;font-weight:600;">Triple Crown</div>
+  <div data-pptx="text" class="t mono c-crimson nw" style="left:154px;top:359px;font-size:14px;line-height:18px;font-weight:700;">×3 MULT</div>
+  <div data-pptx="text" class="t sym c-cyan nw" style="left:322px;top:340px;font-size:24px;line-height:30px;">&#8644;</div>
+  <div data-pptx="rect" class="abs" style="left:354px;top:328px;width:176px;height:56px;border-radius:9px;background:#0e1520;border:1px solid rgba(34,211,238,0.6);"></div>
+  <div data-pptx="text" class="t disp nw" style="left:368px;top:334px;font-size:19px;line-height:23px;font-weight:600;">Frost Spade</div>
+  <div data-pptx="text" class="t mono c-cyan nw" style="left:368px;top:359px;font-size:14px;line-height:18px;font-weight:700;">+12 CHIPS / ♠</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:538px;top:344px;font-size:15px;line-height:20px;">→ NULL</div>
+  <div data-pptx="rect" class="abs" style="left:614px;top:322px;width:132px;height:68px;border-radius:10px;background:rgba(255,46,91,0.10);border:1px solid rgba(255,46,91,0.6);"></div>
+  <div data-pptx="text" class="t label c-crimson" style="left:614px;top:329px;width:132px;text-align:center;font-size:13px;">STRIKE</div>
+  <div data-pptx="text" class="t disp nw" style="left:614px;top:346px;width:132px;text-align:center;font-size:32px;line-height:38px;font-weight:700;color:#fda4af;">394</div>
+
+  <div data-pptx="rect" class="abs" style="left:56px;top:410px;width:708px;height:66px;border-radius:10px;background:rgba(9,12,20,0.9);border:1px solid rgba(34,211,238,0.4);"></div>
+  <div data-pptx="text" class="t mono nw" style="left:72px;top:419px;font-size:15px;line-height:24px;"><span style="color:#10e58a;font-weight:700;">A </span>(((10 + 10 + 10 + 10 + 5 + 10) * 2 + 2 * 12 * 2) * 3) = 474<br><span style="color:#ff2e5b;font-weight:700;">B </span>(((10 + 10 + 10 + 10 + 5 + 10) * 2 * 3) + 2 * 12 * 2) = 378</div>
+
+  <div data-pptx="rect" class="abs" style="left:56px;top:488px;width:708px;height:168px;border-radius:12px;background:#0a0e16;border:1px solid rgba(244,239,230,0.14);"></div>
+  <div data-pptx="text" class="t label c-cyan" style="left:76px;top:500px;">DoublyLinkedList::swapAdjacent(a, b)</div>
+  <div data-pptx="text" class="t mono nw" style="left:76px;top:528px;font-size:17px;line-height:25px;color:#e6e1d8;">if (before) before-&gt;next = b; else head = b;<br>if (after)  after-&gt;prev  = a; else tail = a;<br>b-&gt;prev = before;   b-&gt;next = a;<br>a-&gt;prev = b;        a-&gt;next = after;</div>
+  <div data-pptx="text" class="t c-muted nw" style="left:76px;top:630px;font-size:16px;line-height:20px;">Only links move. No relic is copied or reallocated.</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:790px;top:166px;width:434px;height:154px;"></div>
+  <div data-pptx="text" class="t mono c-cyan nw" style="left:810px;top:180px;font-size:17px;line-height:22px;font-weight:700;">DynamicArray&lt;T&gt;</div>
+  <div data-pptx="text" class="t" style="left:810px;top:208px;width:396px;font-size:18px;line-height:24px;color:#d9d4cb;">Holds the hand, map rooms and event log. Full? new T[cap × 2], copy, delete[] the old block.</div>
+  <div data-pptx="rect" class="abs pill" style="left:810px;top:278px;width:208px;height:28px;background:rgba(34,211,238,0.14);border:1px solid rgba(34,211,238,0.55);"></div>
+  <div data-pptx="text" class="t label c-cyan" style="left:810px;top:283px;width:208px;text-align:center;">AMORTISED O(1) PUSH</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:790px;top:334px;width:434px;height:154px;"></div>
+  <div data-pptx="text" class="t mono c-cyan nw" style="left:810px;top:348px;font-size:17px;line-height:22px;font-weight:700;">SinglyLinkedList&lt;Card&gt;</div>
+  <div data-pptx="text" class="t" style="left:810px;top:376px;width:396px;font-size:18px;line-height:24px;color:#d9d4cb;">The deck that survives rooms and acts. Drafts insertTail, prunes removeById, enemies add Glitch.</div>
+  <div data-pptx="rect" class="abs pill" style="left:810px;top:446px;width:208px;height:28px;background:rgba(34,211,238,0.14);border:1px solid rgba(34,211,238,0.55);"></div>
+  <div data-pptx="text" class="t label c-cyan" style="left:810px;top:451px;width:208px;text-align:center;">O(1) TAIL INSERT</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:790px;top:502px;width:434px;height:154px;"></div>
+  <div data-pptx="text" class="t mono c-cyan nw" style="left:810px;top:516px;font-size:17px;line-height:22px;font-weight:700;">CircularLinkedList&lt;Debuff&gt;</div>
+  <div data-pptx="text" class="t" style="left:810px;top:544px;width:396px;font-size:18px;line-height:24px;color:#d9d4cb;">Elite and Boss debuff wheel; rotateNext() each enemy turn.</div>
+  <div data-pptx="rect" class="abs pill" style="left:810px;top:614px;width:240px;height:28px;background:rgba(34,211,238,0.14);border:1px solid rgba(34,211,238,0.55);"></div>
+  <div data-pptx="text" class="t label c-cyan" style="left:810px;top:619px;width:240px;text-align:center;">cursor = cursor-&gt;next</div>
+  <aside class="notes">
+    • This is a real moment from seed 70. Same five cards, same enemy; only the relic order changes.
+    • Order A: Frost Spade adds 12 chips per spade before Triple Crown multiplies, so the spade chips get tripled. Power 474, plus the 16-point spade bonus, gives 490. Order B multiplies first, so the spade chips are added raw: 394. Read the two infix lines; the bracket moves.
+    • The swap itself: six pointer writes, head and tail included. No relic is copied, so it is constant time once the two nodes are found.
+    • Viva question: "Why not use an array for relics?" Answer: reordering is the core action. In a list it is a constant-time relink, and the X-Ray tab can show prev and next directly.
+  </aside>
+</section>
+
+<!-- ============================ 07 STACKS ============================ -->
+<section class="slide">
+  <img data-pptx="image" class="bg" src="img/bg-cyan.jpg">
+  <div data-pptx="rect" class="dot"></div>
+  <div data-pptx="text" class="t brand">STACK<span class="red">BREAKER</span></div>
+  <div data-pptx="text" class="t pageno">07 / 12</div>
+  <div data-pptx="text" class="t kicker c-cyan">06 · STACKS · ArrayStack &amp; LinkedStack</div>
+  <div data-pptx="text" class="t title">One hand becomes an infix string, and a stack audits its score</div>
+
+  <div data-pptx="rect" class="abs" style="left:56px;top:164px;width:1168px;height:96px;border-radius:10px;background:rgba(9,12,20,0.92);border:1px solid rgba(34,211,238,0.5);"></div>
+  <div data-pptx="text" class="t mono nw" style="left:76px;top:174px;width:100px;font-size:18px;line-height:26px;font-weight:700;"><span style="color:#22d3ee;">INFIX</span><br><span style="color:#f5b942;">POSTFIX</span><br><span style="color:#a78bfa;">PREFIX</span></div>
+  <div data-pptx="text" class="t mono nw" style="left:180px;top:174px;font-size:18px;line-height:26px;">(((10 + 10 + 10 + 10 + 5 + 10) * 2 + 2 * 12 * 2) * 3)<br>10 10 + 10 + 10 + 5 + 10 + 2 * 2 12 * 2 * + 3 *<br>* + * + + + + + 10 10 10 10 5 10 2 * * 2 12 2 3</div>
+
+  <table data-pptx="table" class="dry abs" style="left:56px;top:278px;width:668px;">
+    <tr><th style="width:56px;">#</th><th style="width:196px;">READ</th><th style="width:300px;">ACTION</th><th style="width:116px;">STACK</th></tr>
+    <tr><td>1</td><td>10 10 +</td><td>push, push, pop 2, push sum</td><td>20</td></tr>
+    <tr><td>2</td><td>10 + 10 + 5 + 10 +</td><td>same move, four times</td><td>55</td></tr>
+    <tr><td>3</td><td>2 *</td><td>push 2, multiply</td><td>110</td></tr>
+    <tr><td>4</td><td>2 12 * 2 *</td><td>build the Frost Spade term</td><td>110 · 48</td></tr>
+    <tr><td>5</td><td>+</td><td>pop 48 and 110, push 158</td><td>158</td></tr>
+    <tr class="final"><td>6</td><td>3 *</td><td>Triple Crown multiplies</td><td>474</td></tr>
+  </table>
+
+  <div data-pptx="rect" class="abs" style="left:56px;top:552px;width:180px;height:64px;border-radius:10px;background:rgba(34,211,238,0.10);border:1px solid rgba(34,211,238,0.6);"></div>
+  <div data-pptx="text" class="t disp c-cyan nw" style="left:56px;top:560px;width:180px;text-align:center;font-size:32px;line-height:40px;font-weight:700;">474 PWR</div>
+  <div data-pptx="text" class="t disp c-muted nw" style="left:244px;top:564px;font-size:24px;line-height:34px;">+16 <span class="sym" style="color:#9aa5b8;">&#9824;</span> =</div>
+  <div data-pptx="rect" class="abs" style="left:340px;top:552px;width:228px;height:64px;border-radius:10px;background:rgba(16,229,138,0.12);border:1px solid rgba(16,229,138,0.7);"></div>
+  <div data-pptx="text" class="t disp c-emerald nw" style="left:340px;top:560px;width:228px;text-align:center;font-size:32px;line-height:40px;font-weight:700;">490 STRIKE</div>
+  <div data-pptx="rect" class="abs pill" style="left:580px;top:568px;width:144px;height:32px;background:rgba(16,229,138,0.14);border:1px solid rgba(16,229,138,0.6);"></div>
+  <div data-pptx="text" class="t label c-emerald" style="left:580px;top:575px;width:144px;text-align:center;font-size:13px;">EXACT MATCH</div>
+  <div data-pptx="text" class="t mono nw" style="left:56px;top:634px;font-size:16px;line-height:22px;color:#d9d4cb;"><span style="color:#ff2e5b;font-weight:700;">LinkedStack&lt;Card&gt; ▸ </span>Hold Stack (3 slots, LIFO) + discard pile</div>
+
+  <img data-pptx="image" class="abs" src="img/crop-stack.png" style="left:748px;top:278px;width:476px;height:362px;">
+  <div data-pptx="rect" class="abs frame" style="left:748px;top:278px;width:476px;height:362px;"></div>
+  <div data-pptx="text" class="t cap" style="left:748px;top:650px;">X-RAY STACK TAB · STEP 14 / 21 · STACK [110, 2]</div>
+  <aside class="notes">
+    • The engine writes every played hand as an infix string, then converts it to postfix and prefix with ArrayStack and evaluates it. The result has to match the running score, or the hand is flagged.
+    • Narrate the table at a steady pace. Numbers go on the stack; an operator pops two and pushes the answer. 10 and 10 make 20. Fold in the other chips: 55. Times the Pair's 2: 110. Build the Frost Spade term on top, 2 times 12 times 2: 48. The plus pops both: 158. Triple Crown's times 3: 474.
+    • 474 is the hand's power; two spades add 16, so STRIKE shows 490, the same number as the last slide. LinkedStack is the gameplay stack: the Hold Stack keeps up to three cards for later turns, last in first out.
+    • Viva question: "Why convert at all if you already have the score?" Answer: it is an independent audit. The incremental score and the stack evaluation are computed separately; the badge only says EXACT MATCH when both agree.
+  </aside>
+</section>
+
+<!-- ============================ 08 QUEUES ============================ -->
+<section class="slide">
+  <img data-pptx="image" class="bg" src="img/bg-crimson.jpg">
+  <div data-pptx="rect" class="dot"></div>
+  <div data-pptx="text" class="t brand">STACK<span class="red">BREAKER</span></div>
+  <div data-pptx="text" class="t pageno">08 / 12</div>
+  <div data-pptx="text" class="t kicker c-crimson">07 · QUEUES · CircularQueue &amp; PriorityQueue</div>
+  <div data-pptx="text" class="t title">Queues restock the shop and schedule the enemy's next move</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:166px;width:560px;height:490px;"></div>
+  <div data-pptx="text" class="t label c-amber" style="left:76px;top:180px;">CircularQueue&lt;ShopItem&gt; · CAPACITY 4</div>
+  <div data-pptx="text" class="t c-muted nw" style="left:76px;top:204px;font-size:17px;line-height:22px;">Seed 5, Act I shop. Buying slot 0:</div>
+
+  <div data-pptx="text" class="t label c-muted" style="left:76px;top:240px;">BEFORE</div>
+  <div data-pptx="rect" class="abs" style="left:76px;top:262px;width:122px;height:96px;border-radius:9px;background:#151a24;border:1px solid rgba(245,185,66,0.75);"></div>
+  <div data-pptx="text" class="t label c-amber" style="left:86px;top:270px;font-size:12px;">FRONT</div>
+  <div data-pptx="text" class="t" style="left:86px;top:290px;width:106px;font-size:16px;line-height:20px;font-weight:600;">Minimalist Ring</div>
+  <div data-pptx="text" class="t mono c-amber nw" style="left:86px;top:332px;font-size:14px;line-height:18px;">7g</div>
+  <div data-pptx="rect" class="abs" style="left:206px;top:262px;width:122px;height:96px;border-radius:9px;background:#151a24;border:1px solid rgba(244,239,230,0.18);"></div>
+  <div data-pptx="text" class="t" style="left:216px;top:290px;width:106px;font-size:16px;line-height:20px;font-weight:600;">Vitality Tonic</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:216px;top:332px;font-size:14px;line-height:18px;">4g</div>
+  <div data-pptx="rect" class="abs" style="left:336px;top:262px;width:122px;height:96px;border-radius:9px;background:#151a24;border:1px solid rgba(244,239,230,0.18);"></div>
+  <div data-pptx="text" class="t" style="left:346px;top:290px;width:106px;font-size:16px;line-height:20px;font-weight:600;">Vitality Tonic</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:346px;top:332px;font-size:14px;line-height:18px;">4g</div>
+  <div data-pptx="rect" class="abs" style="left:466px;top:262px;width:122px;height:96px;border-radius:9px;background:#151a24;border:1px solid rgba(34,211,238,0.6);"></div>
+  <div data-pptx="text" class="t label c-cyan" style="left:476px;top:270px;font-size:12px;">REAR</div>
+  <div data-pptx="text" class="t" style="left:476px;top:290px;width:106px;font-size:16px;line-height:20px;font-weight:600;">Extra Discard</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:476px;top:332px;font-size:14px;line-height:18px;">4g</div>
+
+  <div data-pptx="text" class="t mono nw" style="left:76px;top:374px;font-size:16px;line-height:22px;color:#d9d4cb;"><span style="color:#f5b942;font-weight:700;">buy ▸ </span>dequeue 4, re-enqueue the 3 kept, restock at rear</div>
+
+  <div data-pptx="text" class="t label c-muted" style="left:76px;top:412px;">AFTER</div>
+  <div data-pptx="rect" class="abs" style="left:76px;top:434px;width:122px;height:96px;border-radius:9px;background:#151a24;border:1px solid rgba(245,185,66,0.75);"></div>
+  <div data-pptx="text" class="t label c-amber" style="left:86px;top:442px;font-size:12px;">FRONT</div>
+  <div data-pptx="text" class="t" style="left:86px;top:462px;width:106px;font-size:16px;line-height:20px;font-weight:600;">Vitality Tonic</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:86px;top:504px;font-size:14px;line-height:18px;">4g</div>
+  <div data-pptx="rect" class="abs" style="left:206px;top:434px;width:122px;height:96px;border-radius:9px;background:#151a24;border:1px solid rgba(244,239,230,0.18);"></div>
+  <div data-pptx="text" class="t" style="left:216px;top:462px;width:106px;font-size:16px;line-height:20px;font-weight:600;">Vitality Tonic</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:216px;top:504px;font-size:14px;line-height:18px;">4g</div>
+  <div data-pptx="rect" class="abs" style="left:336px;top:434px;width:122px;height:96px;border-radius:9px;background:#151a24;border:1px solid rgba(244,239,230,0.18);"></div>
+  <div data-pptx="text" class="t" style="left:346px;top:462px;width:106px;font-size:16px;line-height:20px;font-weight:600;">Extra Discard</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:346px;top:504px;font-size:14px;line-height:18px;">4g</div>
+  <div data-pptx="rect" class="abs" style="left:466px;top:434px;width:122px;height:96px;border-radius:9px;background:#10221d;border:1px solid rgba(16,229,138,0.75);"></div>
+  <div data-pptx="text" class="t label c-emerald" style="left:476px;top:442px;font-size:12px;">REAR · NEW</div>
+  <div data-pptx="text" class="t" style="left:476px;top:462px;width:106px;font-size:16px;line-height:20px;font-weight:600;">Diamond Lens</div>
+  <div data-pptx="text" class="t mono c-emerald nw" style="left:476px;top:504px;font-size:14px;line-height:18px;">5g</div>
+
+  <div data-pptx="rect" class="abs" style="left:76px;top:552px;width:520px;height:84px;border-radius:9px;background:rgba(9,12,20,0.95);border:1px solid rgba(245,185,66,0.45);"></div>
+  <div data-pptx="text" class="t mono nw" style="left:94px;top:564px;font-size:17px;line-height:30px;color:#e6e1d8;">rear  = (rear + 1) % 4<br>front = (front + 1) % 4</div>
+  <div data-pptx="text" class="t c-muted" style="left:356px;top:566px;width:228px;font-size:16px;line-height:21px;">Fixed array, no shifting. Indices wrap.</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:640px;top:166px;width:584px;height:490px;"></div>
+  <div data-pptx="text" class="t label c-crimson" style="left:660px;top:180px;">PriorityQueue&lt;Intent&gt; · HIGHEST FIRST</div>
+  <div data-pptx="text" class="t c-muted nw" style="left:660px;top:204px;font-size:17px;line-height:22px;">Elite “Null Sentinel”, seed 70, Act II:</div>
+
+  <div data-pptx="rect" class="abs" style="left:660px;top:240px;width:544px;height:76px;border-radius:10px;background:#22101a;border:2px solid #ff2e5b;"></div>
+  <div data-pptx="text" class="t mono c-crimson nw" style="left:678px;top:252px;font-size:16px;line-height:20px;font-weight:700;">P4 · NEXT</div>
+  <div data-pptx="text" class="t disp nw" style="left:678px;top:276px;font-size:22px;line-height:28px;font-weight:600;">Wheel Spin</div>
+  <div data-pptx="text" class="t c-muted nw" style="left:830px;top:280px;font-size:17px;line-height:22px;">spins the debuff wheel</div>
+  <div data-pptx="text" class="t disp c-crimson nw" style="left:1104px;top:258px;width:84px;text-align:right;font-size:34px;line-height:40px;font-weight:700;">21</div>
+
+  <div data-pptx="rect" class="abs" style="left:660px;top:326px;width:544px;height:62px;border-radius:10px;background:#141821;border:1px solid rgba(244,239,230,0.16);"></div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:678px;top:345px;font-size:16px;line-height:22px;font-weight:700;">P3</div>
+  <div data-pptx="text" class="t disp nw" style="left:722px;top:342px;font-size:21px;line-height:28px;font-weight:600;">Crushing Blow</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:910px;top:346px;font-size:15px;line-height:20px;">ATTACK</div>
+  <div data-pptx="text" class="t disp nw" style="left:1104px;top:340px;width:84px;text-align:right;font-size:28px;line-height:34px;font-weight:700;color:#fda4af;">30</div>
+
+  <div data-pptx="rect" class="abs" style="left:660px;top:398px;width:544px;height:62px;border-radius:10px;background:#141821;border:1px solid rgba(244,239,230,0.16);"></div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:678px;top:417px;font-size:16px;line-height:22px;font-weight:700;">P2</div>
+  <div data-pptx="text" class="t disp nw" style="left:722px;top:414px;font-size:21px;line-height:28px;font-weight:600;">Brutal Swipe</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:910px;top:418px;font-size:15px;line-height:20px;">ATTACK</div>
+  <div data-pptx="text" class="t disp nw" style="left:1104px;top:412px;width:84px;text-align:right;font-size:28px;line-height:34px;font-weight:700;color:#fda4af;">21</div>
+
+  <div data-pptx="rect" class="abs" style="left:660px;top:470px;width:544px;height:62px;border-radius:10px;background:#141821;border:1px solid rgba(244,239,230,0.16);"></div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:678px;top:489px;font-size:16px;line-height:22px;font-weight:700;">P1</div>
+  <div data-pptx="text" class="t disp nw" style="left:722px;top:486px;font-size:21px;line-height:28px;font-weight:600;">War Brace</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:910px;top:490px;font-size:15px;line-height:20px;">ARMOR</div>
+  <div data-pptx="text" class="t disp c-cyan nw" style="left:1104px;top:484px;width:84px;text-align:right;font-size:28px;line-height:34px;font-weight:700;">70</div>
+
+  <div data-pptx="rect" class="abs" style="left:660px;top:552px;width:544px;height:84px;border-radius:9px;background:rgba(9,12,20,0.95);border:1px solid rgba(255,46,91,0.45);"></div>
+  <div data-pptx="text" class="t mono nw" style="left:678px;top:564px;font-size:17px;line-height:30px;color:#e6e1d8;">run(dequeueHighest())<br>enqueue(intent, --lowest)</div>
+  <div data-pptx="text" class="t c-muted" style="left:972px;top:566px;width:220px;font-size:16px;line-height:21px;">Back of the line, then Enrage grows the rest.</div>
+  <aside class="notes">
+    • Two queues, two jobs. Left: the shop is a circular queue of four slots. Buying cycles through all four, puts back the three you kept, and enqueues a fresh item at the rear. Real run, seed 5: the Minimalist Ring leaves, a Diamond Lens arrives.
+    • The point of circular: a fixed array, no shifting. Front and rear just wrap with modulo 4.
+    • Right: every enemy has a priority queue of intents. The top one is shown before the player moves; that is the telegraph. After it runs it re-enters at the lowest priority, so the enemy cycles its moves, and Enrage makes each queued attack a little stronger.
+    • Viva question: "Why a priority queue and not a plain queue?" Answer: priority is the schedule. peek() gives the telegraph in O(1), and an intent can be slotted anywhere by its priority, not only at the back.
+  </aside>
+</section>
+
+<!-- ============================ 09 TREES ============================ -->
+<section class="slide">
+  <img data-pptx="image" class="bg" src="img/bg-emerald.jpg">
+  <div data-pptx="rect" class="dot"></div>
+  <div data-pptx="text" class="t brand">STACK<span class="red">BREAKER</span></div>
+  <div data-pptx="text" class="t pageno">09 / 12</div>
+  <div data-pptx="text" class="t kicker c-emerald">08 · TREES &amp; HEAPS · BST · AVL · MinHeap · MaxHeap</div>
+  <div data-pptx="text" class="t title">Inserting 100 into the leaderboard fires exactly one LL rotation</div>
+
+  <img data-pptx="image" class="abs" src="img/crop-trees.png" style="left:56px;top:166px;width:390px;height:491px;">
+  <div data-pptx="rect" class="abs frame" style="left:56px;top:166px;width:390px;height:491px;"></div>
+
+  <div data-pptx="rect" class="abs panel" style="left:470px;top:166px;width:330px;height:150px;border-color:rgba(16,229,138,0.5);"></div>
+  <div data-pptx="text" class="t label c-emerald" style="left:490px;top:180px;">① HEIGHT &amp; BALANCE</div>
+  <div data-pptx="text" class="t" style="left:490px;top:206px;width:292px;font-size:19px;line-height:25px;color:#d9d4cb;">Every node stores h and bf. Root h = 3 for n = 6; each |bf| ≤ 1.</div>
+  <div data-pptx="rect" class="abs panel" style="left:470px;top:328px;width:330px;height:150px;border-color:rgba(245,185,66,0.55);"></div>
+  <div data-pptx="text" class="t label c-amber" style="left:490px;top:342px;">② ROTATION COUNTERS</div>
+  <div data-pptx="text" class="t mono nw" style="left:490px;top:370px;font-size:19px;line-height:26px;"><span style="color:#f5b942;font-weight:700;">LL 1</span>  RR 0  LR 0  RL 0</div>
+  <div data-pptx="text" class="t" style="left:490px;top:404px;width:292px;font-size:18px;line-height:24px;color:#d9d4cb;">+100 lands left-left; one right rotation fixes it.</div>
+  <div data-pptx="rect" class="abs panel" style="left:470px;top:490px;width:330px;height:167px;border-color:rgba(34,211,238,0.5);"></div>
+  <div data-pptx="text" class="t label c-cyan" style="left:490px;top:504px;">③ HEAPS</div>
+  <div data-pptx="text" class="t" style="left:490px;top:530px;width:292px;font-size:19px;line-height:25px;color:#d9d4cb;">MaxHeap root 474 is the best hand this run; MinHeap root 122 the worst.</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:826px;top:166px;width:398px;height:226px;"></div>
+  <div data-pptx="text" class="t mono c-emerald nw" style="left:846px;top:180px;font-size:17px;line-height:22px;font-weight:700;">BinarySearchTree&lt;CodexEntry&gt;</div>
+  <div data-pptx="text" class="t" style="left:846px;top:210px;width:362px;font-size:18px;line-height:26px;color:#d9d4cb;">In-order lists items by cost.<br>Pre- and post-order on demand.<br>Min = leftmost, max = rightmost.<br>Reward drafts pick relics here.</div>
+  <div data-pptx="rect" class="abs pill" style="left:846px;top:346px;width:220px;height:28px;background:rgba(16,229,138,0.14);border:1px solid rgba(16,229,138,0.55);"></div>
+  <div data-pptx="text" class="t label c-emerald" style="left:846px;top:351px;width:220px;text-align:center;">O(h) SEARCH · INSERT</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:826px;top:404px;width:398px;height:253px;"></div>
+  <div data-pptx="text" class="t mono c-emerald nw" style="left:846px;top:418px;font-size:17px;line-height:22px;font-weight:700;">MaxHeap / MinHeap · array-backed</div>
+  <div data-pptx="text" class="t" style="left:846px;top:448px;width:362px;font-size:18px;line-height:26px;color:#d9d4cb;">Children of i sit at 2i + 1 and 2i + 2. Sift-up on insert keeps the root extreme.</div>
+  <div data-pptx="text" class="t" style="left:846px;top:530px;width:362px;font-size:18px;line-height:26px;color:#d9d4cb;">The MaxHeap peak raises the cost floor of reward relics.</div>
+  <div data-pptx="rect" class="abs pill" style="left:846px;top:610px;width:220px;height:28px;background:rgba(16,229,138,0.14);border:1px solid rgba(16,229,138,0.55);"></div>
+  <div data-pptx="text" class="t label c-emerald" style="left:846px;top:615px;width:220px;text-align:center;">O(log n) INSERT</div>
+  <aside class="notes">
+    • The screenshot is the X-Ray Trees tab, taken right after I pressed the plus-100 button. Six runs, height 3, and the badge says LAST ROTATION: LL.
+    • Every node shows h and bf. The rule is |bf| ≤ 1; the moment an insert breaks it, the tree rotates. Here 100 went left of a left child, so one right rotation fixed it.
+    • The four counters track every rotation type. The BST is the item Codex: in-order gives items by cost, and the reward draft walks it. The heaps keep the best and worst hands of the run.
+    • Viva question: "Why AVL for the leaderboard and a plain BST for the codex?" Answer: the leaderboard grows with every saved run, so it must stay balanced to keep O(log n). The codex is a fixed set built once at startup.
+  </aside>
+</section>
+
+<!-- ============================ 10 GRAPH & HASH ============================ -->
+<section class="slide">
+  <img data-pptx="image" class="bg" src="img/bg-amber.jpg">
+  <div data-pptx="rect" class="dot"></div>
+  <div data-pptx="text" class="t brand">STACK<span class="red">BREAKER</span></div>
+  <div data-pptx="text" class="t pageno">10 / 12</div>
+  <div data-pptx="text" class="t kicker c-amber">09 · GRAPHS &amp; HASHING · Graph · HashTable</div>
+  <div data-pptx="text" class="t title">A seeded graph builds each act; a hash table finds every hand rule</div>
+
+  <img data-pptx="image" class="abs" src="img/crop-map.png" style="left:56px;top:164px;width:568px;height:380px;">
+  <div data-pptx="rect" class="abs frame" style="left:56px;top:164px;width:568px;height:380px;"></div>
+  <div data-pptx="text" class="t" style="left:56px;top:560px;width:568px;font-size:18px;line-height:26px;color:#d9d4cb;">Adjacency-list DAG: 16 rooms, 6 layers, rebuilt per act.<br><span style="color:#10e58a;font-weight:700;">DFS:</span> every room reaches the boss. <span style="color:#22d3ee;font-weight:700;">BFS:</span> 0 → 4 → 11 → 14 → 15.</div>
+
+  <img data-pptx="image" class="abs" src="img/crop-hash.png" style="left:671px;top:164px;width:537px;height:380px;">
+  <div data-pptx="rect" class="abs frame" style="left:671px;top:164px;width:537px;height:380px;"></div>
+  <div data-pptx="rect" class="abs" style="left:656px;top:558px;width:568px;height:38px;border-radius:8px;background:rgba(9,12,20,0.95);border:1px solid rgba(245,185,66,0.5);"></div>
+  <div data-pptx="text" class="t mono nw" style="left:672px;top:566px;font-size:16px;line-height:22px;color:#e6e1d8;">h = h * 31 + (unsigned char)key[i];   <span style="color:#f5b942;font-weight:700;">return h % 11;</span></div>
+  <div data-pptx="text" class="t" style="left:656px;top:606px;width:568px;font-size:19px;line-height:26px;color:#d9d4cb;">9 rules, 11 buckets, load 0.82. <span style="color:#f5b942;font-weight:700;">3 collisions</span>, chained at [2] and [9].</div>
+  <aside class="notes">
+    • Left: the Act I map for seed 70. It is a directed acyclic graph stored as adjacency lists, regenerated for every act from the run seed, so the same seed always gives the same map.
+    • DFS runs first to prove every room can reach the boss. BFS from the current room gives the shortest route, drawn in cyan. A small dynamic program also rejects any map where some route has fewer than two fights.
+    • Right: the nine poker hand rules live in an 11-bucket hash table with separate chaining. Polynomial hash, base 31, modulo 11. Three collisions, and the tab highlights the two chains.
+    • Viva question: "Why 11 buckets for 9 keys?" Answer: a prime modulus spreads the polynomial hash better, and with nine fixed keys the worst chain is three nodes, so lookup stays effectively constant.
+  </aside>
+</section>
+
+<!-- ============================ 11 SORTING & PROOF ============================ -->
+<section class="slide">
+  <img data-pptx="image" class="bg" src="img/bg-amber.jpg">
+  <div data-pptx="rect" class="dot"></div>
+  <div data-pptx="text" class="t brand">STACK<span class="red">BREAKER</span></div>
+  <div data-pptx="text" class="t pageno">11 / 12</div>
+  <div data-pptx="text" class="t kicker c-amber">10 · SORTING BENCHMARK &amp; ENGINEERING PROOF</div>
+  <div data-pptx="text" class="t title">At n = 5,000, bubble sort takes 113 ms; quick sort takes 0.69 ms</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:166px;width:720px;height:490px;"></div>
+  <div data-pptx="text" class="t label c-amber" style="left:76px;top:180px;">POST /api/xray/benchmark · n = 5,000 · MEDIAN OF 3 RUNS</div>
+
+  <div data-pptx="text" class="t disp nw" style="left:76px;top:222px;font-size:21px;line-height:26px;font-weight:600;">Bubble</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:76px;top:248px;font-size:14px;line-height:18px;">O(n²)</div>
+  <div data-pptx="rect" class="abs" style="left:206px;top:226px;width:340px;height:36px;border-radius:5px;background-image:linear-gradient(90deg,#ff2e5b,#f97316);"></div>
+  <div data-pptx="text" class="t mono nw" style="left:558px;top:224px;font-size:17px;line-height:22px;font-weight:700;">113.19 ms</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:558px;top:246px;font-size:14px;line-height:18px;">12.48 M comparisons</div>
+
+  <div data-pptx="text" class="t disp nw" style="left:76px;top:290px;font-size:21px;line-height:26px;font-weight:600;">Selection</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:76px;top:316px;font-size:14px;line-height:18px;">O(n²)</div>
+  <div data-pptx="rect" class="abs" style="left:206px;top:294px;width:114px;height:36px;border-radius:5px;background-image:linear-gradient(90deg,#ff2e5b,#f97316);"></div>
+  <div data-pptx="text" class="t mono nw" style="left:332px;top:292px;font-size:17px;line-height:22px;font-weight:700;">37.78 ms</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:332px;top:314px;font-size:14px;line-height:18px;">12.50 M comparisons</div>
+
+  <div data-pptx="text" class="t disp nw" style="left:76px;top:358px;font-size:21px;line-height:26px;font-weight:600;">Insertion</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:76px;top:384px;font-size:14px;line-height:18px;">O(n²)</div>
+  <div data-pptx="rect" class="abs" style="left:206px;top:362px;width:55px;height:36px;border-radius:5px;background-image:linear-gradient(90deg,#ff2e5b,#f97316);"></div>
+  <div data-pptx="text" class="t mono nw" style="left:273px;top:360px;font-size:17px;line-height:22px;font-weight:700;">18.34 ms</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:273px;top:382px;font-size:14px;line-height:18px;">6.18 M comparisons</div>
+
+  <div data-pptx="text" class="t disp nw" style="left:76px;top:426px;font-size:21px;line-height:26px;font-weight:600;">Merge</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:76px;top:452px;font-size:14px;line-height:18px;">O(n log n)</div>
+  <div data-pptx="rect" class="abs" style="left:206px;top:430px;width:4px;height:36px;border-radius:2px;background:#10e58a;"></div>
+  <div data-pptx="text" class="t mono c-emerald nw" style="left:222px;top:428px;font-size:17px;line-height:22px;font-weight:700;">0.84 ms</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:222px;top:450px;font-size:14px;line-height:18px;">54,938 comparisons</div>
+
+  <div data-pptx="text" class="t disp nw" style="left:76px;top:494px;font-size:21px;line-height:26px;font-weight:600;">Quick</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:76px;top:520px;font-size:14px;line-height:18px;">O(n log n)</div>
+  <div data-pptx="rect" class="abs" style="left:206px;top:498px;width:4px;height:36px;border-radius:2px;background:#10e58a;"></div>
+  <div data-pptx="text" class="t mono c-emerald nw" style="left:222px;top:496px;font-size:17px;line-height:22px;font-weight:700;">0.69 ms</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:222px;top:518px;font-size:14px;line-height:18px;">274,115 comparisons</div>
+
+  <div data-pptx="line" class="abs" style="left:206px;top:552px;width:550px;height:1px;background:#3a4152;"></div>
+  <div data-pptx="text" class="t" style="left:76px;top:566px;width:680px;font-size:18px;line-height:25px;color:#d9d4cb;">Quick sort makes 5× more comparisons than merge here (ranks repeat), yet finishes first. In combat, Rank runs quick sort descending: high cards left.</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:800px;top:166px;width:424px;height:490px;border-color:rgba(16,229,138,0.5);"></div>
+  <div data-pptx="text" class="t label c-emerald" style="left:820px;top:180px;">$ bash backend/check.sh</div>
+  <div data-pptx="text" class="t mono nw" style="left:820px;top:208px;font-size:16px;line-height:26px;color:#d9d4cb;">zero-STL<br>comment-free<br>3 builds, -Wall -Wextra<br>DSA assertions<br>engine checks</div>
+  <div data-pptx="text" class="t mono nw c-emerald" style="left:1040px;top:208px;width:164px;text-align:right;font-size:16px;line-height:26px;font-weight:700;">PASS<br>PASS<br>0 warnings<br>342 / 342<br>2,119 / 2,119</div>
+  <div data-pptx="rect" class="abs" style="left:820px;top:350px;width:186px;height:76px;border-radius:10px;background:rgba(16,229,138,0.10);border:1px solid rgba(16,229,138,0.6);"></div>
+  <div data-pptx="text" class="t disp c-emerald nw" style="left:820px;top:354px;width:186px;text-align:center;font-size:36px;line-height:42px;font-weight:700;">2,461</div>
+  <div data-pptx="text" class="t label c-muted" style="left:820px;top:398px;width:186px;text-align:center;font-size:13px;">CHECKS PASSING</div>
+  <div data-pptx="rect" class="abs" style="left:1018px;top:350px;width:186px;height:76px;border-radius:10px;background:rgba(255,46,91,0.10);border:1px solid rgba(255,46,91,0.6);"></div>
+  <div data-pptx="text" class="t disp c-crimson nw" style="left:1018px;top:354px;width:186px;text-align:center;font-size:36px;line-height:42px;font-weight:700;">0</div>
+  <div data-pptx="text" class="t label c-muted" style="left:1018px;top:398px;width:186px;text-align:center;font-size:13px;">WARNINGS</div>
+  <div data-pptx="text" class="t label c-amber" style="left:820px;top:446px;">BUGS THE TESTS CAUGHT</div>
+  <div data-pptx="text" class="t" style="left:820px;top:470px;width:388px;font-size:17px;line-height:24px;color:#d9d4cb;">• GUARD silently sent STRIKE<br>• Maps with zero-fight routes (48 failures)<br>• Re-added old bugs: suite failed each time</div>
+  <div data-pptx="text" class="t" style="left:820px;top:552px;width:388px;font-size:17px;line-height:24px;color:#d9d4cb;"><span style="color:#22d3ee;font-weight:700;">API: </span>27 typed error codes. A bad request returns HTTP 400 and changes nothing.</div>
+  <aside class="notes">
+    • These numbers came from the running server today, five thousand elements, median of three runs. Bubble sort takes 113 milliseconds; quick sort takes under one.
+    • Worth mentioning: quick sort does five times more comparisons than merge sort here, because card ranks repeat, and it still wins on time. Big-O is not the whole story; constants and memory access matter. In the game, Rank sort is quick sort, descending; Suit sort is merge sort.
+    • Right side is the proof: the gate script passes, zero warnings, 342 data-structure assertions and 2,119 engine checks. The tests caught real bugs, and when I re-added old bugs on purpose, the suite failed every time.
+    • Viva question: "Bubble and insertion both move 6,170,573 elements, so why is insertion six times faster?" Answer: that count is the number of inversions, so both must fix it. Insertion stops each inner loop early, making half the comparisons, and shifts one value per step instead of swapping two.
+  </aside>
+</section>
+
+<!-- ============================ 12 DEMO ============================ -->
+<section class="slide">
+  <img data-pptx="image" class="bg" src="img/bg-crimson.jpg">
+  <div data-pptx="rect" class="dot"></div>
+  <div data-pptx="text" class="t brand">STACK<span class="red">BREAKER</span></div>
+  <div data-pptx="text" class="t pageno">12 / 12</div>
+  <div data-pptx="text" class="t kicker c-crimson">11 · LIVE DEMO &amp; CLOSING</div>
+  <div data-pptx="text" class="t title">Live demo: five moves in three minutes</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:56px;top:172px;width:218px;height:300px;border-color:rgba(34,211,238,0.55);"></div>
+  <div data-pptx="text" class="t label c-cyan" style="left:74px;top:188px;">QUEST 1</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:180px;top:188px;width:76px;text-align:right;font-size:14px;line-height:18px;">0:30</div>
+  <div data-pptx="text" class="t disp" style="left:74px;top:214px;width:186px;font-size:23px;line-height:28px;font-weight:600;">Seeded map &amp; BFS</div>
+  <div data-pptx="text" class="t" style="left:74px;top:278px;width:186px;font-size:18px;line-height:24px;color:#d9d4cb;">Start seed 70. Show the cyan route and the DFS badge.</div>
+  <div data-pptx="rect" class="abs pill" style="left:74px;top:424px;width:90px;height:28px;background:rgba(34,211,238,0.14);border:1px solid rgba(34,211,238,0.6);"></div>
+  <div data-pptx="text" class="t label c-cyan" style="left:74px;top:429px;width:90px;text-align:center;">Graph</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:293px;top:172px;width:218px;height:300px;border-color:rgba(255,46,91,0.6);"></div>
+  <div data-pptx="text" class="t label c-crimson" style="left:311px;top:188px;">QUEST 2</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:417px;top:188px;width:76px;text-align:right;font-size:14px;line-height:18px;">0:45</div>
+  <div data-pptx="text" class="t disp" style="left:311px;top:214px;width:186px;font-size:23px;line-height:28px;font-weight:600;">Sort &amp; strike</div>
+  <div data-pptx="text" class="t" style="left:311px;top:278px;width:186px;font-size:18px;line-height:24px;color:#d9d4cb;">Rank-sort, pick a hand, read the C++ preview, then STRIKE.</div>
+  <div data-pptx="rect" class="abs pill" style="left:311px;top:424px;width:120px;height:28px;background:rgba(255,46,91,0.14);border:1px solid rgba(255,46,91,0.6);"></div>
+  <div data-pptx="text" class="t label c-crimson" style="left:311px;top:429px;width:120px;text-align:center;">Sort · DLL</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:530px;top:172px;width:218px;height:300px;border-color:rgba(167,139,250,0.6);"></div>
+  <div data-pptx="text" class="t label c-violet" style="left:548px;top:188px;">QUEST 3</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:654px;top:188px;width:76px;text-align:right;font-size:14px;line-height:18px;">0:40</div>
+  <div data-pptx="text" class="t disp" style="left:548px;top:214px;width:186px;font-size:23px;line-height:28px;font-weight:600;">X-Ray stack trace</div>
+  <div data-pptx="text" class="t" style="left:548px;top:278px;width:186px;font-size:18px;line-height:24px;color:#d9d4cb;">Tab opens the split pane. Step the postfix to the final score.</div>
+  <div data-pptx="rect" class="abs pill" style="left:548px;top:424px;width:126px;height:28px;background:rgba(167,139,250,0.14);border:1px solid rgba(167,139,250,0.6);"></div>
+  <div data-pptx="text" class="t label c-violet" style="left:548px;top:429px;width:126px;text-align:center;">ArrayStack</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:767px;top:172px;width:218px;height:300px;border-color:rgba(16,229,138,0.55);"></div>
+  <div data-pptx="text" class="t label c-emerald" style="left:785px;top:188px;">QUEST 4</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:891px;top:188px;width:76px;text-align:right;font-size:14px;line-height:18px;">0:30</div>
+  <div data-pptx="text" class="t disp" style="left:785px;top:214px;width:186px;font-size:23px;line-height:28px;font-weight:600;">Live AVL insert</div>
+  <div data-pptx="text" class="t" style="left:785px;top:278px;width:186px;font-size:18px;line-height:24px;color:#d9d4cb;">Trees tab, insert 100, watch the LL badge light up.</div>
+  <div data-pptx="rect" class="abs pill" style="left:785px;top:424px;width:70px;height:28px;background:rgba(16,229,138,0.14);border:1px solid rgba(16,229,138,0.6);"></div>
+  <div data-pptx="text" class="t label c-emerald" style="left:785px;top:429px;width:70px;text-align:center;">AVL</div>
+
+  <div data-pptx="rect" class="abs panel" style="left:1004px;top:172px;width:220px;height:300px;border-color:rgba(245,185,66,0.6);"></div>
+  <div data-pptx="text" class="t label c-amber" style="left:1022px;top:188px;">QUEST 5</div>
+  <div data-pptx="text" class="t mono c-muted nw" style="left:1130px;top:188px;width:76px;text-align:right;font-size:14px;line-height:18px;">0:35</div>
+  <div data-pptx="text" class="t disp" style="left:1022px;top:214px;width:186px;font-size:23px;line-height:28px;font-weight:600;">Sort Lab</div>
+  <div data-pptx="text" class="t" style="left:1022px;top:278px;width:186px;font-size:18px;line-height:24px;color:#d9d4cb;">Run n = 5,000. Bubble against quick, timed in C++.</div>
+  <div data-pptx="rect" class="abs pill" style="left:1022px;top:424px;width:96px;height:28px;background:rgba(245,185,66,0.14);border:1px solid rgba(245,185,66,0.6);"></div>
+  <div data-pptx="text" class="t label c-amber" style="left:1022px;top:429px;width:96px;text-align:center;">Sorting</div>
+
+  <div data-pptx="rect" class="abs" style="left:56px;top:500px;width:1168px;height:84px;border-radius:14px;background-image:linear-gradient(90deg,#ff2e5b,#f97316);box-shadow:0 0 40px rgba(255,46,91,0.45);"></div>
+  <div data-pptx="text" class="t disp nw" style="left:56px;top:517px;width:1168px;text-align:center;font-size:40px;line-height:50px;font-weight:700;letter-spacing:4px;color:#ffffff;">READY FOR LIVE DEMO</div>
+  <div data-pptx="text" class="t mono nw" style="left:56px;top:604px;width:1168px;text-align:center;font-size:18px;line-height:24px;color:#e6e1d8;"><span style="color:#22d3ee;font-weight:700;">.\dev.ps1</span>  →  localhost:5173  ·  C++ server on 127.0.0.1:8080  ·  seed 70</div>
+  <div data-pptx="text" class="t nw" style="left:56px;top:640px;width:1168px;text-align:center;font-size:20px;line-height:26px;color:#c9c4bb;">14 hand-written structures · 0 STL containers · 2,461 passing checks</div>
+  <aside class="notes">
+    • Before the viva: restart .\dev.ps1 so the leaderboard is fresh, open localhost:5173, keep the X-Ray drawer closed. Seed 70 rebuilds the same Act I map as slide 10.
+    • Quest 1, map: point at the cyan BFS route and the green DFS badge. Quest 2: rank-sort, select a hand, read the C++ preview for STRIKE and GUARD, then strike. The 490 hand from slides 6 and 7 comes later in this run, so the live numbers will differ. Say so.
+    • Quest 3: press Tab, open the Stack tab, step through the postfix until one value is left on the stack. Quest 4: Trees tab, press plus 100, the LL badge lights up. Quest 5: Sort Lab, run 5,000.
+    • Leave this slide up during questions; it is the summary. If the demo machine fails, slides 6 to 11 are screenshots of the same build. Walk them instead.
+  </aside>
+</section>
+
+</body>
+</html>

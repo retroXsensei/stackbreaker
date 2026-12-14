@@ -7,15 +7,16 @@
 }
 
 :root {
-  --bg-void: #07080d;
-  --surface-felt: rgba(13, 17, 26, 0.86);
-  --surface-elevated: rgba(20, 26, 39, 0.92);
+  --bg-void: #06080f;
+  --surface-plate: rgba(12, 16, 28, 0.92);
+  --surface-elevated: rgba(18, 24, 40, 0.95);
   --crimson-mult: #ff2e5b;
   --cobalt-chips: #22d3ee;
   --amber-gold: #f5b942;
   --emerald-win: #10e58a;
-  --ink-ivory: #f4efe6;
-  --ink-muted: #8a94a8;
+  --violet-elite: #a855f7;
+  --ink-ivory: #f6f1e7;
+  --ink-muted: #8e9bb0;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -33,6 +34,11 @@ body,
   background-color: var(--bg-void);
   color: var(--ink-ivory);
   caret-color: var(--cobalt-chips);
+}
+
+::selection {
+  background: rgba(255, 46, 91, 0.32);
+  color: #ffffff;
 }
 
 :focus-visible {
@@ -53,50 +59,190 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
+/* Grounded arcade modal / plate surface (replaces flat SaaS boxes) */
 .panel-arcade {
-  background: linear-gradient(180deg, rgba(18, 22, 34, 0.92) 0%, rgba(10, 13, 21, 0.95) 100%);
-  border: 1px solid rgba(244, 239, 230, 0.12);
+  background: linear-gradient(180deg, rgba(16, 21, 35, 0.94) 0%, rgba(9, 12, 22, 0.97) 100%);
+  border: 1.5px solid rgba(246, 241, 231, 0.14);
+  border-bottom: 4px solid rgba(4, 6, 12, 0.95);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 12px 32px rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(10px);
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 18px 42px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(12px);
+}
+
+/* Soft felt texture + stage spotlight over the WebGL vortex */
+.table-felt-noise {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  opacity: 0.055;
+  mix-blend-mode: overlay;
 }
 
 .crt-scanlines {
-  background-image:
-    repeating-linear-gradient(
-      0deg,
-      rgba(0, 0, 0, 0.22) 0px,
-      rgba(0, 0, 0, 0.22) 1px,
-      transparent 1px,
-      transparent 3px
-    );
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.2) 0px,
+    rgba(0, 0, 0, 0.2) 1px,
+    transparent 1px,
+    transparent 3px
+  );
   mix-blend-mode: multiply;
 }
 
 .crt-vignette {
   background: radial-gradient(
-    ellipse at center,
-    transparent 52%,
-    rgba(4, 5, 10, 0.55) 85%,
-    rgba(2, 3, 7, 0.88) 100%
+    ellipse at 50% 46%,
+    transparent 44%,
+    rgba(4, 6, 12, 0.48) 78%,
+    rgba(2, 3, 8, 0.86) 100%
   );
 }
 
+/* Heavyweight warm-ivory playing card stock with tactile thickness rim */
 .card-stock {
-  background: linear-gradient(155deg, #fbf7ef 0%, #efe7d8 100%);
+  background: linear-gradient(162deg, #fcf8ef 0%, #f3eadb 62%, #e6dac4 100%);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.9) inset,
-    0 -2px 0 rgba(160, 146, 122, 0.45) inset,
-    0 12px 24px rgba(0, 0, 0, 0.52);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -2px 0 rgba(168, 150, 122, 0.55),
+    0 4px 0 rgba(138, 122, 98, 0.92),
+    0 12px 24px rgba(0, 0, 0, 0.58);
 }
 
+.card-glitch-stock {
+  background: linear-gradient(158deg, #2b0b3d 0%, #170624 58%, #0e0418 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(232, 121, 249, 0.35),
+    0 4px 0 rgba(88, 28, 135, 0.9),
+    0 12px 24px rgba(0, 0, 0, 0.65);
+}
+
+/* Subtle diagonal hazard stripes for debuffed cards */
+.debuff-hazard-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 46, 91, 0.14) 0px,
+    rgba(255, 46, 91, 0.14) 5px,
+    transparent 5px,
+    transparent 11px
+  );
+}
+
+/* Subtle holographic shimmer rim on Foil / Enhanced cards */
+.card-foil-rim {
+  background: linear-gradient(
+    130deg,
+    rgba(245, 185, 66, 0.22) 0%,
+    rgba(34, 211, 238, 0.16) 45%,
+    rgba(255, 46, 91, 0.18) 100%
+  );
+}
+
+/* Tactile pressable arcade buttons */
 .btn-tactile {
-  transition: transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  transition:
+    transform 130ms var(--ease-out),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    filter 140ms ease;
 }
 
 .btn-tactile:active:not(:disabled) {
   transform: scale(0.97);
+}
+
+.btn-chunky {
+  transition:
+    transform 120ms var(--ease-out),
+    filter 140ms ease,
+    box-shadow 140ms ease,
+    border-color 140ms ease;
+}
+
+.btn-chunky:active:not(:disabled) {
+  transform: translateY(2px) scale(0.975);
+}
+
+.btn-strike {
+  background: linear-gradient(180deg, #ff3d68 0%, #e11d48 100%);
+  border: 1.5px solid rgba(255, 196, 209, 0.45);
+  border-bottom: 4px solid #881337;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 8px 22px rgba(225, 29, 72, 0.36);
+}
+
+.btn-strike:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 10px 28px rgba(255, 46, 91, 0.48);
+}
+
+.btn-guard {
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  border: 1.5px solid rgba(186, 230, 253, 0.5);
+  border-bottom: 4px solid #075985;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 8px 22px rgba(14, 165, 233, 0.34);
+}
+
+.btn-guard:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.46),
+    0 10px 28px rgba(34, 211, 238, 0.46);
+}
+
+.btn-discard {
+  background: linear-gradient(180deg, #2a1d12 0%, #1a120b 100%);
+  border: 1.5px solid rgba(245, 185, 66, 0.42);
+  border-bottom: 4px solid #0f0a06;
+  box-shadow:
+    inset 0 1px 0 rgba(253, 230, 138, 0.16),
+    0 6px 16px rgba(0, 0, 0, 0.48);
+}
+
+.btn-discard:hover:not(:disabled) {
+  border-color: rgba(245, 185, 66, 0.75);
+  background: linear-gradient(180deg, #382515 0%, #23170d 100%);
+}
+
+.btn-gold {
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  border: 1.5px solid rgba(254, 243, 199, 0.55);
+  border-bottom: 4px solid #78350f;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 8px 20px rgba(245, 185, 66, 0.32);
+}
+
+.btn-gold:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.btn-slate-chip {
+  background: linear-gradient(180deg, rgba(24, 31, 48, 0.94) 0%, rgba(13, 18, 30, 0.96) 100%);
+  border: 1.5px solid rgba(246, 241, 231, 0.16);
+  border-bottom: 3px solid rgba(4, 6, 12, 0.96);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.btn-slate-chip:hover:not(:disabled) {
+  border-color: rgba(246, 241, 231, 0.34);
+  background: linear-gradient(180deg, rgba(32, 41, 63, 0.96) 0%, rgba(18, 24, 39, 0.98) 100%);
+}
+
+/* Animated BFS dashed line flow */
+@keyframes bfsDashFlow {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+
+.bfs-dash-flow {
+  animation: bfsDashFlow 1.25s linear infinite;
 }
 
 /* Custom slim scrollbars for modal interiors */
@@ -113,7 +259,11 @@ body,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn-tactile {
-    transition: opacity 150ms ease, background-color 150ms ease;
+  .btn-tactile,
+  .btn-chunky {
+    transition: opacity 140ms ease, background-color 140ms ease;
+  }
+  .bfs-dash-flow {
+    animation: none;
   }
 }

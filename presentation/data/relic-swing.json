@@ -1,0 +1,44 @@
+{
+ "seed": 70,
+ "idx": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "a": {
+  "basePower": 474,
+  "bonusClubShield": 5,
+  "bonusDiamondGold": 1,
+  "bonusHeartHeal": 1,
+  "bonusSpadeDmg": 16,
+  "glitchCount": 0,
+  "guardCounter": 173,
+  "guardShield": 31,
+  "handName": "PAIR",
+  "infix": "(((10 + 10 + 10 + 10 + 5 + 10) * 2 + 2 * 12 * 2) * 3)",
+  "sortedBonusActive": false,
+  "strikeDamage": 490,
+  "valid": true
+ },
+ "b": {
+  "basePower": 378,
+  "bonusClubShield": 5,
+  "bonusDiamondGold": 1,
+  "bonusHeartHeal": 1,
+  "bonusSpadeDmg": 16,
+  "glitchCount": 0,
+  "guardCounter": 140,
+  "guardShield": 28,
+  "handName": "PAIR",
+  "infix": "(((10 + 10 + 10 + 10 + 5 + 10) * 2 * 3) + 2 * 12 * 2)",
+  "sortedBonusActive": false,
+  "strikeDamage": 394,
+  "valid": true
+ },
+ "relics": [
+  "Frost Spade",
+  "Triple Crown"
+ ]
+}

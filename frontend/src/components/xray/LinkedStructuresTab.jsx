@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { motion } from 'framer-motion';
-import { Link2, RefreshCw, Layers, Archive } from 'lucide-react';
+import { Link2, RefreshCw, Layers, Archive, ArrowDownToLine, Database } from 'lucide-react';
 import { getRelicOperatorBadge, SUIT_META } from '../../utils/format';
 
 export const LinkedStructuresTab = memo(function LinkedStructuresTab({
@@ -9,7 +9,12 @@ export const LinkedStructuresTab = memo(function LinkedStructuresTab({
   deckCount = 0,
   discardCount = 0,
   discardTop = [],
+  holdStack = [],
+  holdLimit = 3,
+  masterDeck = [],
 }) {
+  const deckPreview = masterDeck.slice(0, 10);
+  const glitchInDeck = masterDeck.filter((c) => c.enhancement === 'GLITCH' || c.suit === 'CURSE').length;
   const links = relicList?.links || [];
   const wheel = bossWheel?.wheel || [];
   const cx = 150;
@@ -98,7 +103,7 @@ export const LinkedStructuresTab = memo(function LinkedStructuresTab({
           <div className="flex items-center gap-2">
             <RefreshCw className="w-4 h-4 text-[#ff2e5b]" />
             <span className="font-display font-bold text-sm text-[#f4efe6]">
-              Boss Debuff Wheel (Circular Linked List)
+              Elite &amp; Boss Debuff Wheel (Circular Linked List)
             </span>
           </div>
           <span
@@ -108,15 +113,15 @@ export const LinkedStructuresTab = memo(function LinkedStructuresTab({
                 : 'bg-white/[0.05] text-[#94a3b8] border-white/12'
             }`}
           >
-            {bossWheel?.active ? 'ACTIVE CURSOR' : 'STANDBY (NON-BOSS)'}
+            {bossWheel?.active ? 'ACTIVE CURSOR' : 'STANDBY'}
           </span>
         </div>
 
-        <div className="grid grid-cols-12 gap-3 items-center">
-          <div className="col-span-7 bg-[#050810] rounded-lg border border-white/[0.08] p-1">
+        <div className="grid grid-cols-1 @[420px]:grid-cols-12 gap-3 items-center">
+          <div className="@[420px]:col-span-7 bg-[#050810] rounded-lg border border-white/[0.08] p-1">
             {wheel.length === 0 ? (
               <div className="h-[192px] flex items-center justify-center text-xs font-mono-num text-[#94a3b8] px-4 text-center">
-                Enter The Stack Tyrant (Boss) to populate the Circular Linked List wheel.
+                Enter an Elite (3 debuffs) or Boss (4 debuffs) fight to populate the Circular Linked List wheel.
               </div>
             ) : (
               <svg viewBox="0 0 300 196" className="w-full h-[192px]">
@@ -184,7 +189,7 @@ export const LinkedStructuresTab = memo(function LinkedStructuresTab({
             )}
           </div>
 
-          <div className="col-span-5 space-y-1.5">
+          <div className="@[420px]:col-span-5 space-y-1.5">
             {wheel.length > 0 ? (
               wheel.map((d, idx) => {
                 const isActive = idx === 0;
@@ -206,15 +211,112 @@ export const LinkedStructuresTab = memo(function LinkedStructuresTab({
               })
             ) : (
               <div className="text-xs text-[#94a3b8] leading-relaxed">
-                Rotates one pointer hop (`cur = cur-&gt;next`) after every non-lethal hand in Boss combat.
+                Rotates one pointer hop (`cur = cur-&gt;next`) after every non-lethal hand in Elite and Boss combat. Wheel Spin intents add an extra hop.
               </div>
             )}
           </div>
         </div>
       </div>
 
-      {/* 3. Draw Deck (SLL) & Discard Pile (LinkedStack) */}
-      <div className="grid grid-cols-2 gap-3">
+      {/* 3. Persistent Master Deck (SLL across rooms & acts) */}
+      <div className="rounded-xl p-3.5 bg-[#080c16]/90 border border-white/12 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-display font-bold text-sm text-[#f4efe6] inline-flex items-center gap-2">
+            <Database className="w-4 h-4 text-[#a78bfa]" />
+            Master Deck (SinglyLinkedList)
+          </span>
+          <span className="font-mono-num text-[11px] text-[#94a3b8]">
+            size={masterDeck.length} · glitch={glitchInDeck}
+          </span>
+        </div>
+        <div className="overflow-x-auto slim-scroll pb-1">
+          <div className="flex items-center gap-1 min-w-max font-mono-num text-[10px]">
+            <span className="px-1.5 py-1 rounded bg-[#a78bfa]/15 border border-[#a78bfa]/40 text-[#c4b5fd]">HEAD</span>
+            {deckPreview.map((card) => {
+              const glitch = card.enhancement === 'GLITCH' || card.suit === 'CURSE';
+              const suit = glitch ? SUIT_META.CURSE : SUIT_META[card.suit] || SUIT_META.SPADES;
+              const enhanced = card.enhancement && card.enhancement !== 'NONE' && !glitch;
+              return (
+                <React.Fragment key={card.id}>
+                  <span className="text-[#94a3b8]">→</span>
+                  <span
+                    className={`px-1.5 py-1 rounded border font-bold ${
+                      glitch
+                        ? 'bg-fuchsia-950/80 border-fuchsia-500/60 text-fuchsia-300'
+                        : enhanced
+                          ? 'bg-[#f5b942]/12 border-[#f5b942]/50 text-[#fde68a]'
+                          : 'bg-white/[0.05] border-white/12 text-[#cbd5e1]'
+                    }`}
+                  >
+                    {glitch ? 'GLITCH' : card.rankLabel}
+                    {!glitch ? <span className={suit.accentClass}>{suit.glyph}</span> : null}
+                  </span>
+                </React.Fragment>
+              );
+            })}
+            {masterDeck.length > deckPreview.length ? (
+              <>
+                <span className="text-[#94a3b8]">→</span>
+                <span className="px-1.5 py-1 rounded bg-white/[0.04] border border-white/10 text-[#94a3b8]">
+                  +{masterDeck.length - deckPreview.length}
+                </span>
+              </>
+            ) : null}
+            <span className="text-[#94a3b8]">→</span>
+            <span className="px-1.5 py-1 rounded bg-white/[0.05] border border-white/10 text-[#94a3b8]">NULL</span>
+          </div>
+        </div>
+        <div className="text-[11px] text-[#94a3b8]">
+          Persists across rooms and acts. Drafts and shop cards insertTail; campfire and shop prunes removeById; Elite
+          and Boss Corruptors insertTail Glitch curses. Each fight copies it into a shuffled draw SLL.
+        </div>
+      </div>
+
+      {/* 4. Hold Stack (LinkedStack, LIFO buffer) */}
+      <div className="rounded-xl p-3.5 bg-[#080c16]/90 border border-white/12 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-display font-bold text-sm text-[#f4efe6] inline-flex items-center gap-2">
+            <ArrowDownToLine className="w-4 h-4 text-[#22d3ee]" />
+            Hold Stack (LinkedStack)
+          </span>
+          <span className="font-mono-num text-[11px] text-[#94a3b8]">
+            size={holdStack.length}/{holdLimit}
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 font-mono-num text-[11px]">
+          {holdStack.length === 0 ? (
+            <span className="text-[#94a3b8]">[ TOP = NULL ]</span>
+          ) : (
+            holdStack.map((card, i) => {
+              const glitch = card.enhancement === 'GLITCH' || card.suit === 'CURSE';
+              const suit = glitch ? SUIT_META.CURSE : SUIT_META[card.suit] || SUIT_META.SPADES;
+              return (
+                <React.Fragment key={card.id}>
+                  {i > 0 ? <span className="text-[#94a3b8]">→</span> : null}
+                  <span
+                    className={`px-2 py-1 rounded border font-bold ${
+                      i === 0
+                        ? 'bg-[#22d3ee]/18 border-[#22d3ee] text-[#ecfeff]'
+                        : 'bg-white/[0.05] border-white/12 text-[#cbd5e1]'
+                    }`}
+                  >
+                    {i === 0 ? 'TOP ' : ''}
+                    {glitch ? 'GLITCH' : card.rankLabel}
+                    {!glitch ? <span className={suit.accentClass}>{suit.glyph}</span> : null}
+                  </span>
+                </React.Fragment>
+              );
+            })
+          )}
+        </div>
+        <div className="text-[11px] text-[#94a3b8]">
+          Push stashes a card for a later turn (your hand stays one short until the next draw). Pop returns the top card.
+          Cleared when the fight ends.
+        </div>
+      </div>
+
+      {/* 5. Draw Deck (SLL) & Discard Pile (LinkedStack) */}
+      <div className="grid grid-cols-1 @[420px]:grid-cols-2 gap-3">
         <div className="rounded-xl p-3.5 bg-[#080c16]/90 border border-white/12 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between">
             <span className="font-display font-bold text-xs text-[#f4efe6] inline-flex items-center gap-1.5">
@@ -236,7 +338,7 @@ export const LinkedStructuresTab = memo(function LinkedStructuresTab({
             <span className="px-1.5 py-1 rounded bg-white/[0.05] border border-white/10">NULL</span>
           </div>
           <div className="text-[11px] text-[#94a3b8]">
-            O(1) head pop per draw via SinglyLinkedList.
+            This fight's shuffled copy. O(1) head pop per draw.
           </div>
         </div>
 
@@ -265,8 +367,8 @@ export const LinkedStructuresTab = memo(function LinkedStructuresTab({
                     }`}
                   >
                     {i === 0 ? 'TOP ' : ''}
-                    {card.rankLabel}
-                    <span className={suit.accentClass}>{suit.glyph}</span>
+                    {card.suit === 'CURSE' ? 'GLITCH' : card.rankLabel}
+                    {card.suit !== 'CURSE' ? <span className={suit.accentClass}>{suit.glyph}</span> : null}
                   </span>
                 );
               })

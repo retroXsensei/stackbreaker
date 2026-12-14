@@ -119,6 +119,7 @@ public:
 
     ActionResult newGame(const string& name, bool hasSeed, long long seed);
     ActionResult refresh();
+    ActionResult loadActMap(int actNum);
     ActionResult moveTo(int nodeId);
     ActionResult sortHand(const string& by, const string& algo);
     ActionResult playHand(const DynamicArray<int>& indices, const string& stance = "STRIKE");
@@ -240,7 +241,6 @@ private:
     int discardsLeft;
     int combatRound;
     bool sortedThisTurn;
-    int diamondGoldThisCombat;
 
     CircularLinkedList<Debuff> debuffWheel;
     PriorityQueue<Intent> intents;
@@ -274,6 +274,8 @@ private:
     void buildActMap(int actNum);
     void generateActLayout(int actNum);
     int minFightsToBoss(int from) const;
+    bool layerRepeatsUniqueRoom(int layer) const;
+    bool layoutIsValid() const;
     void resetRun();
     void beginAction();
 
@@ -306,7 +308,8 @@ private:
     void escalateIntents();
     void runEnemyTurn();
     void applyIntent(const Intent& intent);
-    void openRewardOffer(const string& sourceTitle, int goldEarned, bool isEliteOrBoss, bool actCleared);
+    void openRewardOffer(const string& sourceTitle, int goldEarned, bool isEliteOrBoss, bool actCleared,
+                         bool allowMultipliers);
     void openCampfire();
     void openMysteryEvent();
     void beginTurnShield();

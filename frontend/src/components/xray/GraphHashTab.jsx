@@ -74,7 +74,7 @@ export const GraphHashTab = memo(function GraphHashTab({ mapGraph, hashTable }) 
         </div>
 
         {/* Adjacency List Table */}
-        <div className="rounded-lg bg-[#050810] border border-white/[0.08] overflow-hidden">
+        <div className="rounded-lg bg-[#050810] border border-white/[0.08] overflow-x-auto slim-scroll">
           <table className="w-full text-left border-collapse text-[11px]">
             <thead>
               <tr className="border-b border-white/10 text-[#94a3b8] font-mono-num">

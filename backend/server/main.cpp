@@ -323,7 +323,9 @@ static json telemetryJson() {
                              {"reachableToBoss", map.reachableToBoss[i]}});
     }
     json edges = json::array();
-    for (int i = 0; i < map.edges.size(); i++) edges.push_back(json{{"from", map.edges[i].from}, {"to", map.edges[i].to}});
+    for (int i = 0; i < map.edges.size(); i++) {
+        edges.push_back(json{{"from", map.edges[i].from}, {"to", map.edges[i].to}, {"isShortcut", map.edges[i].isShortcut}});
+    }
     json mapGraph = json{{"act", map.act},
                          {"maxActs", map.maxActs},
                          {"nodes", nodes},

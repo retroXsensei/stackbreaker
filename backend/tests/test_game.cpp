@@ -108,6 +108,131 @@ static bool seedWith(GameEngine& g, const string& type, int firstSeed) {
     return false;
 }
 
+static int handTier(const string& name) {
+    const char* order[9] = {"HIGH_CARD", "PAIR",       "TWO_PAIR",       "THREE_OF_A_KIND", "STRAIGHT",
+                            "FLUSH",     "FULL_HOUSE", "FOUR_OF_A_KIND", "STRAIGHT_FLUSH"};
+    for (int i = 0; i < 9; i++) {
+        if (name == order[i]) return i;
+    }
+    return 0;
+}
+
+static DynamicArray<int> highestRankCards(GameEngine& g) {
+    const DynamicArray<Card>& hand = g.hand();
+    int n = hand.size();
+    bool taken[16];
+    for (int i = 0; i < 16; i++) taken[i] = false;
+    DynamicArray<int> picked;
+    while (picked.size() < 5 && picked.size() < n) {
+        int best = -1;
+        for (int i = 0; i < n; i++) {
+            if (taken[i]) continue;
+            int rank = isGlitchCard(hand[i]) ? 0 : hand[i].rank;
+            int bestRank = best < 0 ? -1 : (isGlitchCard(hand[best]) ? 0 : hand[best].rank);
+            if (rank > bestRank) best = i;
+        }
+        taken[best] = true;
+        picked.pushBack(best);
+    }
+    return picked;
+}
+
+static DynamicArray<int> chaseDiscard(GameEngine& g) {
+    const DynamicArray<Card>& hand = g.hand();
+    int n = hand.size();
+    bool keep[16];
+    for (int i = 0; i < 16; i++) keep[i] = false;
+    int suitCount[4] = {0, 0, 0, 0};
+    int rankCount[15];
+    for (int r = 0; r < 15; r++) rankCount[r] = 0;
+    for (int i = 0; i < n; i++) {
+        if (isGlitchCard(hand[i])) continue;
+        suitCount[hand[i].suit]++;
+        rankCount[hand[i].rank]++;
+    }
+    int flushSuit = -1;
+    for (int s = 0; s < 4; s++) {
+        if (suitCount[s] >= 4) flushSuit = s;
+    }
+    int straightLow = -1;
+    for (int low = 2; low <= 10 && flushSuit < 0; low++) {
+        int present = 0;
+        for (int r = low; r < low + 5; r++) {
+            if (rankCount[r] > 0) present++;
+        }
+        if (present >= 4) straightLow = low;
+    }
+    bool rankKept[15];
+    for (int r = 0; r < 15; r++) rankKept[r] = false;
+    for (int i = 0; i < n; i++) {
+        if (isGlitchCard(hand[i])) continue;
+        int r = hand[i].rank;
+        if (flushSuit >= 0) keep[i] = hand[i].suit == flushSuit;
+        else if (straightLow >= 0) keep[i] = r >= straightLow && r < straightLow + 5 && !rankKept[r];
+        else keep[i] = rankCount[r] >= 2;
+        if (keep[i]) rankKept[r] = true;
+    }
+    DynamicArray<int> toss;
+    for (int pass = 0; pass < 15 && toss.size() < 5; pass++) {
+        for (int i = 0; i < n && toss.size() < 5; i++) {
+            if (keep[i]) continue;
+            int r = isGlitchCard(hand[i]) ? 0 : hand[i].rank;
+            if (r == pass) toss.pushBack(i);
+        }
+    }
+    return toss;
+}
+
+static int intentDamage(const Intent& intent) { return intent.effect == "ARMOR" ? 0 : intent.value; }
+
+static void botCombatTurn(GameEngine& g, bool tactical) {
+    if (!tactical) {
+        g.playHand(highestRankCards(g), "STRIKE");
+        return;
+    }
+    HandPreview p;
+    DynamicArray<int> best = bestStrike(g);
+    g.previewHand(best, p);
+    Enemy enemy = g.combat().enemy;
+    bool lethalStrike = p.strikeDamage >= enemy.hp + enemy.armor;
+    while (!lethalStrike && handTier(p.handName) <= 1 && g.combat().discardsLeft > 0) {
+        DynamicArray<int> toss = chaseDiscard(g);
+        if (toss.isEmpty() || !g.discardCards(toss).ok) break;
+        best = bestStrike(g);
+        g.previewHand(best, p);
+        lethalStrike = p.strikeDamage >= enemy.hp + enemy.armor;
+    }
+    int incoming = intentDamage(g.nextIntent()) - g.playerShield();
+    bool heavy = incoming >= g.playerHp() || incoming * 4 >= g.playerMaxHp();
+    g.playHand(best, !lethalStrike && heavy ? "GUARD" : "STRIKE");
+}
+
+static int botMove(GameEngine& g) {
+    DynamicArray<int> moves = g.availableMoves();
+    MapView map = g.mapView();
+    if (g.playerHp() * 100 < g.playerMaxHp() * 60) {
+        for (int i = 0; i < moves.size(); i++) {
+            if (map.nodes[moves[i]].type == "CAMPFIRE") return moves[i];
+        }
+    }
+    for (int i = 0; i < moves.size(); i++) {
+        if (map.nodes[moves[i]].type != "ELITE") return moves[i];
+    }
+    return moves[0];
+}
+
+static void botClaimReward(GameEngine& g) {
+    const RewardOffer& offer = g.rewardOffer();
+    int choice = 0;
+    for (int i = 0; i < offer.options.size(); i++) {
+        if (offer.options[i].kind == "RELIC") {
+            choice = i;
+            break;
+        }
+    }
+    if (!g.claimReward(choice, false).ok) g.claimReward(-1, true);
+}
+
 void testNewRun() {
     GameEngine g;
     CHECK(g.phase() == "NO_GAME");
@@ -116,14 +241,15 @@ void testNewRun() {
     CHECK(g.newGame("Ada", true, 7).ok);
     CHECK(g.phase() == "MAP");
     CHECK(g.act() == 1);
-    CHECK(g.playerHp() == 60);
-    CHECK(g.playerMaxHp() == 60);
+    CHECK(g.playerHp() == 45);
+    CHECK(g.playerMaxHp() == 45);
     CHECK(g.playerShield() == 0);
     CHECK(g.masterDeckCount() == 52);
     DynamicArray<DllLink<Relic>> relics = g.relicLinks();
     CHECK(relics.size() == 1);
     CHECK(relics[0].value.id >= 1 && relics[0].value.id <= 6);
     CHECK(relics[0].value.effect != "X_MULT");
+    CHECK(relics[0].value.effect != "SMALL_HAND_X");
     CHECK(g.shopItems().size() == 4);
     CHECK(countEvents(g, "GAME_STARTED") == 1);
 }
@@ -275,9 +401,12 @@ void testPreviewIsPure() {
     CHECK(p.valid);
     CHECK(!p.handName.empty());
     CHECK(p.basePower > 0);
-    CHECK(p.strikeDamage == p.basePower + p.bonusSpadeDmg);
-    CHECK(p.guardShield >= 6);
-    CHECK(p.guardCounter >= (p.basePower * 35) / 100);
+    CHECK(p.strikeDamage == p.basePower);
+    CHECK(p.guardShield >= 3 + p.basePower / 7);
+    CHECK(p.guardCounter == 0);
+    CHECK(p.bonusSpadeDmg == 0);
+    CHECK(p.bonusClubShield == 0);
+    CHECK(p.bonusDiamondGold == 0);
     CHECK(!p.infix.empty());
     CHECK(g.playerHp() == hpBefore);
     CHECK(g.hand().size() == handBefore);
@@ -327,14 +456,104 @@ void testGuardStance() {
     CHECK(g.playHand(one, "DEFEND").code == "INVALID_STANCE");
     HandPreview p;
     g.previewHand(one, p);
+    int enemyHp = g.combat().enemy.hp;
+    int enemyArmor = g.combat().enemy.armor;
     CHECK(g.playHand(one, "GUARD").ok);
     ScoreEvent shield;
     CHECK(findEvent(g, "SHIELD_GAIN", shield));
     CHECK(shield.deltaScore == p.guardShield);
     ScoreEvent hit;
-    CHECK(findEvent(g, "ENEMY_HIT", hit));
-    CHECK(hit.deltaScore == p.guardCounter);
-    CHECK(hit.label.find("COUNTER") == 0);
+    CHECK(!findEvent(g, "ENEMY_HIT", hit));
+    CHECK(g.combat().enemy.hp == enemyHp);
+    CHECK(g.combat().enemy.armor >= enemyArmor);
+}
+
+static int expectedScoringCards(const string& handName) {
+    if (handName == "HIGH_CARD") return 1;
+    if (handName == "PAIR") return 2;
+    if (handName == "THREE_OF_A_KIND") return 3;
+    if (handName == "TWO_PAIR" || handName == "FOUR_OF_A_KIND") return 4;
+    return 5;
+}
+
+void testOnlyHandCardsScore() {
+    GameEngine g;
+    bool seen[9];
+    for (int i = 0; i < 9; i++) seen[i] = false;
+    int mismatches = 0;
+    int kickerPulses = 0;
+    int plays = 0;
+    for (int seed = 1; seed <= 60; seed++) {
+        if (!seedWith(g, "COMBAT", seed)) continue;
+        for (int turn = 0; turn < 4 && g.phase() == "COMBAT"; turn++) {
+            DynamicArray<int> top = highestRankCards(g);
+            DynamicArray<Card> before = g.hand();
+            HandPreview p;
+            g.previewHand(top, p);
+            g.playHand(top, "GUARD");
+            plays++;
+            int pulses = 0;
+            for (int e = 0; e < g.events().size(); e++) {
+                const ScoreEvent& ev = g.events()[e];
+                bool glitch = ev.sourceIndex >= 0 && ev.sourceIndex < before.size() && isGlitchCard(before[ev.sourceIndex]);
+                if (ev.type == "CARD" || (ev.type == "CARD_DEBUFFED" && !glitch)) pulses++;
+            }
+            int glitches = 0;
+            for (int i = 0; i < top.size(); i++) {
+                if (isGlitchCard(before[top[i]])) glitches++;
+            }
+            int expected = expectedScoringCards(p.handName);
+            if (expected > top.size() - glitches) expected = top.size() - glitches;
+            if (pulses != expected) mismatches++;
+            if (pulses < top.size() - glitches && expected == 5) kickerPulses++;
+            seen[handTier(p.handName)] = true;
+        }
+    }
+    CHECK(plays > 100);
+    CHECK(mismatches == 0);
+    CHECK(kickerPulses == 0);
+    CHECK(seen[0]);
+    CHECK(seen[1]);
+    CHECK(seen[2]);
+}
+
+void testIntentRhythm() {
+    GameEngine g;
+    int checked = 0;
+    for (int seed = 1; seed <= 40 && checked < 10; seed++) {
+        if (!seedWith(g, "COMBAT", seed)) continue;
+        DynamicArray<PQEntry<Intent>> cycle = g.intentsHighestFirst();
+        CHECK(cycle.size() == 3);
+        if (cycle.size() != 3) continue;
+        int moderate = cycle[0].value.value;
+        int spike = cycle[2].value.value;
+        CHECK(cycle[0].value.id == 1);
+        CHECK(cycle[2].value.effect == "ATTACK");
+        CHECK(spike >= moderate * 2);
+        DynamicArray<int> one;
+        one.pushBack(0);
+        for (int turn = 0; turn < 3 && g.phase() == "COMBAT"; turn++) {
+            Intent upcoming = g.nextIntent();
+            CHECK(upcoming.id == cycle[turn].value.id);
+            g.playHand(one, "GUARD");
+        }
+        checked++;
+    }
+    CHECK(checked >= 5);
+}
+
+void testDiscardsDoNotRefill() {
+    GameEngine g;
+    CHECK(seedWith(g, "COMBAT", 3));
+    CHECK(g.combat().discardsLeft == 3);
+    DynamicArray<int> one;
+    one.pushBack(0);
+    while (g.combat().discardsLeft > 0) CHECK(g.discardCards(one).ok);
+    CHECK(g.discardCards(one).code == "NO_DISCARDS");
+    for (int turn = 0; turn < 3 && g.phase() == "COMBAT"; turn++) {
+        g.playHand(one, "GUARD");
+        if (g.phase() == "COMBAT") CHECK(g.combat().discardsLeft == 0);
+    }
 }
 
 void testShieldResetsEachTurn() {
@@ -598,6 +817,159 @@ void testShop() {
     CHECK(g.shopPrune(0).code == "NOT_IN_SHOP");
 }
 
+static bool isServiceType(const string& t) { return t == "SHOP" || t == "CAMPFIRE" || t == "TREASURE"; }
+
+void testMapGenerationRules() {
+    GameEngine g;
+    int badLoad = 0, badShape = 0, layer0Fan = 0, fewExits = 0, noIncoming = 0, badEdge = 0, missingRoom = 0;
+    int fewElites = 0, combatOut = 0, flatOpener = 0, prepBad = 0, layerRepeat = 0, dupNames = 0, noShortcut = 0;
+    int notShorter = 0, bfsSkipsNoShortcut = 0, bossRisk = 0, badRisk = 0, unreachable = 0, fewFights = 0, forcedSame = 0;
+    int shortcutMaps[4] = {0, 0, 0, 0};
+    for (int act = 1; act <= 3; act++) {
+        for (int seed = 1; seed <= 5000; seed++) {
+            g.newGame("Rules", true, seed);
+            if (act > 1 && !g.loadActMap(act).ok) badLoad++;
+            MapView map = g.mapView();
+            if (map.act != act) badLoad++;
+            int n = map.nodes.size();
+            if (n != 14 || map.currentNodeId != 0 || map.bossNodeId != 13) {
+                badShape++;
+                continue;
+            }
+            int outNormal[14];
+            int inCount[14];
+            for (int i = 0; i < n; i++) {
+                outNormal[i] = 0;
+                inCount[i] = 0;
+            }
+            int shortcuts = 0;
+            for (int e = 0; e < map.edges.size(); e++) {
+                MapEdge edge = map.edges[e];
+                int la = map.nodes[edge.from].layer;
+                int lb = map.nodes[edge.to].layer;
+                int ra = la == 0 ? 1 : (la == 5 ? 1 : (edge.from - 1) % 3);
+                int rb = lb == 0 ? 1 : (lb == 5 ? 1 : (edge.to - 1) % 3);
+                int rowGap = ra > rb ? ra - rb : rb - ra;
+                inCount[edge.to]++;
+                if (edge.isShortcut) {
+                    shortcuts++;
+                    if (lb - la != 2 || (la != 1 && la != 2) || rowGap > 1) badEdge++;
+                } else {
+                    outNormal[edge.from]++;
+                    if (lb - la != 1) badEdge++;
+                    if (la >= 1 && lb <= 4 && rowGap > 1) badEdge++;
+                }
+            }
+            if (outNormal[0] != 3) layer0Fan++;
+            for (int id = 1; id <= 9; id++) {
+                if (outNormal[id] < 2) fewExits++;
+            }
+            for (int id = 1; id <= 13; id++) {
+                if (inCount[id] < 1) noIncoming++;
+            }
+            int shops = 0, camps = 0, events = 0, treasures = 0, elites = 0, combats = 0;
+            for (int id = 1; id <= 12; id++) {
+                string t = map.nodes[id].type;
+                if (t == "SHOP") shops++;
+                if (t == "CAMPFIRE") camps++;
+                if (t == "EVENT") events++;
+                if (t == "TREASURE") treasures++;
+                if (t == "ELITE") elites++;
+                if (t == "COMBAT") combats++;
+                bool risky = t == "ELITE" || t == "TREASURE";
+                if (map.nodes[id].riskTier != (risky ? 1 : 0)) badRisk++;
+            }
+            if (shops < 1 || camps < 1 || events < 1 || treasures < 1) missingRoom++;
+            if (elites < 2) fewElites++;
+            if (combats < 4 || combats > 5) combatOut++;
+            if (map.nodes[1].type == map.nodes[2].type && map.nodes[2].type == map.nodes[3].type) flatOpener++;
+            string p0 = map.nodes[10].type, p1 = map.nodes[11].type, p2 = map.nodes[12].type;
+            bool prepDistinct = p0 != p1 && p1 != p2 && p0 != p2;
+            int prepCamp = (p0 == "CAMPFIRE") + (p1 == "CAMPFIRE") + (p2 == "CAMPFIRE");
+            int prepShop = (p0 == "SHOP") + (p1 == "SHOP") + (p2 == "SHOP");
+            int prepOdd = (p0 == "EVENT" || p0 == "TREASURE") + (p1 == "EVENT" || p1 == "TREASURE") + (p2 == "EVENT" || p2 == "TREASURE");
+            if (!prepDistinct || prepCamp != 1 || prepShop != 1 || prepOdd != 1) prepBad++;
+            for (int layer = 1; layer <= 4; layer++) {
+                int base = 1 + (layer - 1) * 3;
+                for (int i = 0; i < 3; i++) {
+                    for (int j = i + 1; j < 3; j++) {
+                        string t = map.nodes[base + i].type;
+                        if (t == map.nodes[base + j].type && isServiceType(t)) layerRepeat++;
+                    }
+                }
+            }
+            for (int i = 0; i < n; i++) {
+                for (int j = i + 1; j < n; j++) {
+                    if (map.nodes[i].label == map.nodes[j].label) dupNames++;
+                }
+            }
+            if (shortcuts < 1 || shortcuts > 2) noShortcut++;
+            else shortcutMaps[shortcuts]++;
+            if (!map.bfsFound || map.bfsShortestPath.size() >= 6) notShorter++;
+            bool pathUsesShortcut = false;
+            for (int k = 0; k + 1 < map.bfsShortestPath.size(); k++) {
+                for (int e = 0; e < map.edges.size(); e++) {
+                    if (map.edges[e].from == map.bfsShortestPath[k] && map.edges[e].to == map.bfsShortestPath[k + 1] &&
+                        map.edges[e].isShortcut) {
+                        pathUsesShortcut = true;
+                    }
+                }
+            }
+            if (!pathUsesShortcut) bfsSkipsNoShortcut++;
+            if (map.nodes[13].riskTier != 0 || map.nodes[0].riskTier != 0) bossRisk++;
+            bool allReach = map.dfsReachable;
+            for (int i = 0; i < n; i++) {
+                if (!map.reachableToBoss[i]) allReach = false;
+            }
+            if (!allReach) unreachable++;
+            if (map.minFightsToBoss < 2) fewFights++;
+            for (int id = 1; id <= 9; id++) {
+                bool varied = false;
+                for (int e = 0; e < map.edges.size(); e++) {
+                    if (map.edges[e].from == id && map.nodes[map.edges[e].to].type != map.nodes[id].type) varied = true;
+                }
+                if (!varied) forcedSame++;
+            }
+        }
+    }
+    CHECK(badLoad == 0);
+    CHECK(badShape == 0);
+    CHECK(layer0Fan == 0);
+    CHECK(fewExits == 0);
+    CHECK(noIncoming == 0);
+    CHECK(badEdge == 0);
+    CHECK(missingRoom == 0);
+    CHECK(fewElites == 0);
+    CHECK(combatOut == 0);
+    CHECK(flatOpener == 0);
+    CHECK(prepBad == 0);
+    CHECK(layerRepeat == 0);
+    CHECK(dupNames == 0);
+    CHECK(noShortcut == 0);
+    CHECK(shortcutMaps[1] > 0);
+    CHECK(shortcutMaps[2] > 0);
+    CHECK(notShorter == 0);
+    CHECK(bfsSkipsNoShortcut == 0);
+    CHECK(bossRisk == 0);
+    CHECK(badRisk == 0);
+    CHECK(unreachable == 0);
+    CHECK(fewFights == 0);
+    CHECK(forcedSame == 0);
+}
+
+void testLoadActMapGuards() {
+    GameEngine g;
+    g.newGame("Loader", true, 5);
+    CHECK(g.loadActMap(0).code == "INVALID_FIELD");
+    CHECK(g.loadActMap(4).code == "INVALID_FIELD");
+    CHECK(g.loadActMap(3).ok);
+    CHECK(g.act() == 3);
+    CHECK(g.mapView().nodes[g.mapView().bossNodeId].label == "The Stack Tyrant");
+    CHECK(seedWith(g, "COMBAT", 5));
+    CHECK(g.phase() == "COMBAT");
+    CHECK(g.loadActMap(2).code == "INVALID_PHASE");
+}
+
 void testEveryMapHasShopAndCampfire() {
     GameEngine g;
     int missingShop = 0;
@@ -735,7 +1107,7 @@ void testActScaling() {
             if (ph == "MAP" || ph == "SHOP") {
                 DynamicArray<int> moves = g.availableMoves();
                 if (moves.isEmpty()) break;
-                g.moveTo(moves[0]);
+                g.moveTo(botMove(g));
                 if (g.phase() == "COMBAT" && g.combat().nodeType == "COMBAT") {
                     int a = g.act();
                     hpByAct[a] += g.combat().enemy.maxHp;
@@ -748,10 +1120,9 @@ void testActScaling() {
                     }
                 }
             } else if (ph == "COMBAT") {
-                g.playHand(bestStrike(g), "STRIKE");
+                botCombatTurn(g, true);
             } else if (ph == "REWARD") {
-                g.claimReward(0, false);
-                if (g.phase() == "REWARD") g.claimReward(-1, true);
+                botClaimReward(g);
             } else if (ph == "CAMPFIRE") {
                 g.campfireAction("REST", -1);
             } else if (ph == "EVENT") {
@@ -794,6 +1165,104 @@ void testGlitchCardsBlankChips() {
     CHECK(cardChips(reinforced) == 13);
 }
 
+static bool playActOne(GameEngine& g, int seed, bool tactical, int& endHp) {
+    g.newGame("Sim", true, seed);
+    endHp = 0;
+    for (int steps = 0; steps < 4000; steps++) {
+        string ph = g.phase();
+        if (ph == "GAME_OVER" || ph == "VICTORY") return false;
+        if (ph == "MAP" || ph == "SHOP") {
+            DynamicArray<int> moves = g.availableMoves();
+            if (moves.isEmpty()) return false;
+            g.moveTo(botMove(g));
+        } else if (ph == "COMBAT") {
+            botCombatTurn(g, tactical);
+        } else if (ph == "REWARD") {
+            if (g.rewardOffer().actCleared) {
+                endHp = g.playerHp();
+                return true;
+            }
+            botClaimReward(g);
+        } else if (ph == "CAMPFIRE") {
+            g.campfireAction("REST", -1);
+        } else if (ph == "EVENT") {
+            g.leaveEvent();
+        } else {
+            return false;
+        }
+    }
+    return false;
+}
+
+void testMultipliersOnlyFromEliteBossShop() {
+    GameEngine g;
+    int checkedOffers = 0;
+    int earlyMultipliers = 0;
+    for (int seed = 1; seed <= 120; seed++) {
+        g.newGame("Mult", true, seed);
+        string lastRoom;
+        for (int steps = 0; steps < 4000; steps++) {
+            string ph = g.phase();
+            if (ph == "GAME_OVER" || ph == "VICTORY" || g.act() > 1) break;
+            if (ph == "MAP" || ph == "SHOP") {
+                if (g.availableMoves().isEmpty()) break;
+                int target = botMove(g);
+                lastRoom = g.mapView().nodes[target].type;
+                g.moveTo(target);
+            } else if (ph == "COMBAT") {
+                botCombatTurn(g, true);
+            } else if (ph == "REWARD") {
+                if (lastRoom == "COMBAT" || lastRoom == "TREASURE") {
+                    checkedOffers++;
+                    const RewardOffer& offer = g.rewardOffer();
+                    for (int i = 0; i < offer.options.size(); i++) {
+                        string effect = offer.options[i].relic.effect;
+                        if (offer.options[i].kind == "RELIC" && (effect == "X_MULT" || effect == "SMALL_HAND_X")) earlyMultipliers++;
+                    }
+                }
+                botClaimReward(g);
+            } else if (ph == "CAMPFIRE") {
+                g.campfireAction("REST", -1);
+            } else if (ph == "EVENT") {
+                g.leaveEvent();
+            } else {
+                break;
+            }
+        }
+    }
+    CHECK(checkedOffers > 150);
+    CHECK(earlyMultipliers == 0);
+}
+
+void testActOneBalanceSimulation() {
+    GameEngine g;
+    const int SEEDS = 200;
+    int cleared[2] = {0, 0};
+    long long hpSum[2] = {0, 0};
+    for (int bot = 0; bot < 2; bot++) {
+        for (int seed = 1; seed <= SEEDS; seed++) {
+            int endHp = 0;
+            if (playActOne(g, seed, bot == 1, endHp)) {
+                cleared[bot]++;
+                hpSum[bot] += endHp;
+            }
+        }
+    }
+    const char* names[2] = {"naive", "tactical"};
+    for (int bot = 0; bot < 2; bot++) {
+        double rate = 100.0 * cleared[bot] / SEEDS;
+        double avgAll = (double)hpSum[bot] / SEEDS;
+        double avgCleared = cleared[bot] > 0 ? (double)hpSum[bot] / cleared[bot] : 0.0;
+        cout << "SIM act1 " << names[bot] << ": cleared " << cleared[bot] << "/" << SEEDS << " (" << rate
+             << "%), avg end HP " << avgAll << " over all runs, " << avgCleared << " over clears (max " << g.playerMaxHp()
+             << ")" << endl;
+    }
+    CHECK(cleared[0] * 2 < SEEDS);
+    CHECK(cleared[1] >= cleared[0] + SEEDS / 4);
+    CHECK(cleared[1] > 0);
+    CHECK(hpSum[1] * 10 <= (long long)cleared[1] * 45 * 8);
+}
+
 int main() {
     testNewRun();
     testStarterRelicVaries();
@@ -818,12 +1287,19 @@ int main() {
     testTreasure();
     testShop();
     testEveryMapHasShopAndCampfire();
+    testMapGenerationRules();
+    testLoadActMapGuards();
     testExpandedDrawCapped();
     testStabilizeCoreMatchesText();
     testRelicSwapOrderMatters();
     testFullRunsTerminate();
     testActScaling();
     testGlitchCardsBlankChips();
+    testOnlyHandCardsScore();
+    testIntentRhythm();
+    testDiscardsDoNotRefill();
+    testMultipliersOnlyFromEliteBossShop();
+    testActOneBalanceSimulation();
     cout << "passed=" << passed << " failed=" << failed << endl;
     return failed == 0 ? 0 : 1;
 }

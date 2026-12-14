@@ -1,6 +1,22 @@
-import React, { memo, useEffect, useMemo, useRef } from 'react';
+import React, { Component, memo, useEffect, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+
+class WebGLErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { failed: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (this.state.failed) return null;
+    return this.props.children;
+  }
+}
 
 const VERTEX_SHADER = /* glsl */ `
   varying vec2 vUv;
@@ -89,41 +105,92 @@ const FRAGMENT_SHADER = /* glsl */ `
 
 function VortexPlane({ shaderSignalRef, isBoss }) {
   const size = useThree((s) => s.size);
+  const gl = useThree((s) => s.gl);
   const meshRef = useRef(null);
-  const geometryRef = useRef(null);
   const materialRef = useRef(null);
   const smoothIntensityRef = useRef(0.08);
   const smoothHeatRef = useRef(0.05);
   const smoothBossRef = useRef(0.0);
   const phaseTimeRef = useRef(0);
-
-  const uniforms = useMemo(
-    () => ({
-      uTime: { value: 0 },
-      uIntensity: { value: 0.08 },
-      uHeat: { value: 0.05 },
-      uBossMode: { value: 0.0 },
-      uResolution: { value: new THREE.Vector2(1920, 1080) },
-    }),
-    []
-  );
+  const reducedMotionRef = useRef(false);
+  const sizeRef = useRef(size);
+  sizeRef.current = size;
 
   useEffect(() => {
-    if (meshRef.current) {
-      meshRef.current.matrixAutoUpdate = false;
-      meshRef.current.updateMatrix();
-    }
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    reducedMotionRef.current = mq.matches;
+    const onChange = (e) => {
+      reducedMotionRef.current = e.matches;
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    const canvas = gl?.domElement;
+    if (!canvas) return undefined;
+    const onContextLost = (e) => {
+      e.preventDefault();
+    };
+    canvas.addEventListener('webglcontextlost', onContextLost, false);
     return () => {
-      geometryRef.current?.dispose();
-      materialRef.current?.dispose();
+      canvas.removeEventListener('webglcontextlost', onContextLost, false);
+    };
+  }, [gl]);
+
+  // Create and dispose GPU resources symmetrically inside one effect so
+  // React 19 StrictMode mount -> cleanup -> remount never draws with a disposed resource.
+  useEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return undefined;
+
+    const geometry = new THREE.PlaneGeometry(2, 2);
+    const material = new THREE.ShaderMaterial({
+      vertexShader: VERTEX_SHADER,
+      fragmentShader: FRAGMENT_SHADER,
+      uniforms: {
+        uTime: { value: phaseTimeRef.current },
+        uIntensity: { value: smoothIntensityRef.current },
+        uHeat: { value: smoothHeatRef.current },
+        uBossMode: { value: smoothBossRef.current },
+        uResolution: {
+          value: new THREE.Vector2(
+            Math.max(1, sizeRef.current.width),
+            Math.max(1, sizeRef.current.height)
+          ),
+        },
+      },
+      depthWrite: false,
+      depthTest: false,
+    });
+
+    mesh.geometry = geometry;
+    mesh.material = material;
+    mesh.matrixAutoUpdate = false;
+    mesh.updateMatrix();
+    materialRef.current = material;
+
+    return () => {
+      materialRef.current = null;
+      geometry.dispose();
+      material.dispose();
     };
   }, []);
 
   useEffect(() => {
-    uniforms.uResolution.value.set(size.width, size.height);
-  }, [size.width, size.height, uniforms]);
+    if (materialRef.current) {
+      materialRef.current.uniforms.uResolution.value.set(
+        Math.max(1, size.width),
+        Math.max(1, size.height)
+      );
+    }
+  }, [size.width, size.height]);
 
   useFrame((_, delta) => {
+    const mat = materialRef.current;
+    if (!mat) return;
+
     const dt = Math.min(delta, 0.05);
     const signal = shaderSignalRef.current;
 
@@ -143,29 +210,17 @@ function VortexPlane({ shaderSignalRef, isBoss }) {
     const bossTarget = isBoss ? 1.0 : 0.0;
     smoothBossRef.current += (bossTarget - smoothBossRef.current) * Math.min(1, dt * 2.5);
 
-    phaseTimeRef.current += dt * (1.0 + smoothIntensityRef.current * 2.1 + smoothHeatRef.current * 1.1);
+    const motionScale = reducedMotionRef.current ? 0.12 : 1.0;
+    phaseTimeRef.current +=
+      dt * motionScale * (1.0 + smoothIntensityRef.current * 2.1 + smoothHeatRef.current * 1.1);
 
-    if (materialRef.current) {
-      materialRef.current.uniforms.uTime.value = phaseTimeRef.current;
-      materialRef.current.uniforms.uIntensity.value = smoothIntensityRef.current;
-      materialRef.current.uniforms.uHeat.value = smoothHeatRef.current;
-      materialRef.current.uniforms.uBossMode.value = smoothBossRef.current;
-    }
+    mat.uniforms.uTime.value = phaseTimeRef.current;
+    mat.uniforms.uIntensity.value = smoothIntensityRef.current;
+    mat.uniforms.uHeat.value = smoothHeatRef.current;
+    mat.uniforms.uBossMode.value = smoothBossRef.current;
   });
 
-  return (
-    <mesh ref={meshRef} frustumCulled={false}>
-      <planeGeometry ref={geometryRef} args={[2, 2]} />
-      <shaderMaterial
-        ref={materialRef}
-        vertexShader={VERTEX_SHADER}
-        fragmentShader={FRAGMENT_SHADER}
-        uniforms={uniforms}
-        depthWrite={false}
-        depthTest={false}
-      />
-    </mesh>
-  );
+  return <mesh ref={meshRef} frustumCulled={false} />;
 }
 
 export const VortexBackground = memo(function VortexBackground({
@@ -174,34 +229,49 @@ export const VortexBackground = memo(function VortexBackground({
   isBoss,
 }) {
   return (
-    <div className="fixed inset-0 z-0 pointer-events-none select-none overflow-hidden">
-      <Canvas
-        orthographic
-        dpr={[1, 1.5]}
-        gl={{
-          antialias: false,
-          alpha: false,
-          depth: false,
-          stencil: false,
-          powerPreference: 'high-performance',
+    <div
+      className="fixed inset-0 z-0 pointer-events-none select-none overflow-hidden"
+      style={{
+        background: isBoss
+          ? 'radial-gradient(circle at 50% 45%, #2b0915 0%, #0d0812 58%, #07080d 100%)'
+          : 'radial-gradient(circle at 50% 45%, #0a201f 0%, #090e18 58%, #07080d 100%)',
+      }}
+    >
+      <WebGLErrorBoundary>
+        <Canvas
+          orthographic
+          dpr={[1, 1.5]}
+          gl={{
+            antialias: false,
+            alpha: false,
+            depth: false,
+            stencil: false,
+            powerPreference: 'high-performance',
+          }}
+          camera={{ position: [0, 0, 1], zoom: 1 }}
+        >
+          <VortexPlane shaderSignalRef={shaderSignalRef} isBoss={isBoss} />
+        </Canvas>
+      </WebGLErrorBoundary>
+
+      {/* Soft radial stage spotlight so foreground game pieces pop sharply */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background: isBoss
+            ? 'radial-gradient(ellipse 68% 58% at 50% 42%, rgba(255, 46, 91, 0.14) 0%, rgba(245, 185, 66, 0.04) 38%, transparent 74%)'
+            : 'radial-gradient(ellipse 68% 58% at 50% 42%, rgba(34, 211, 238, 0.08) 0%, rgba(16, 229, 138, 0.045) 36%, transparent 74%)',
         }}
-        camera={{ position: [0, 0, 1], zoom: 1 }}
-        onCreated={({ gl }) => {
-          gl.domElement.addEventListener(
-            'webglcontextlost',
-            (e) => e.preventDefault(),
-            false
-          );
-        }}
-      >
-        <VortexPlane shaderSignalRef={shaderSignalRef} isBoss={isBoss} />
-      </Canvas>
+      />
+
+      {/* Subtle tactile felt grain texture */}
+      <div className="absolute inset-0 table-felt-noise" />
 
       {/* Subtle vignette always active for readability */}
       <div className="absolute inset-0 crt-vignette" />
 
       {/* Toggleable CRT scanline texture */}
-      {crtEnabled ? <div className="absolute inset-0 crt-scanlines opacity-75" /> : null}
+      {crtEnabled ? <div className="absolute inset-0 crt-scanlines opacity-65" /> : null}
     </div>
   );
 });

@@ -1,6 +1,6 @@
 # Constraints
 
-Last reviewed: 2026-12-09.
+Last reviewed: 2026-12-11.
 
 These rules are non-negotiable. No agent may weaken this file to make a change pass. Tightening is allowed; loosening needs an explicit human decision recorded in Exceptions.
 
@@ -64,6 +64,7 @@ Reason: the project exists to exercise hand-built data structures. One STL conta
 | Comment-free | No `//` or `/*` in `backend/dsa/`, `backend/game/` | `bash backend/check.sh` (grep stage) | every backend change |
 | Warnings | Zero output from `g++ -std=c++17 -Wall -Wextra -O2` | `bash backend/check.sh` (build stage) | every backend change |
 | DSA tests | 0 failures in `backend/test_dsa.exe` | `bash backend/check.sh` (test stage) | every backend change |
+| Engine tests | `backend/test_game.exe` builds with zero warnings and reports 0 failures | `bash backend/check.sh` (engine test stage) | every backend change |
 
 External opinion: the compiler (`-Wall -Wextra`) is the outside judge. The test suite is project-written; the grep stages are mechanical.
 
@@ -71,6 +72,7 @@ External opinion: the compiler (`-Wall -Wextra`) is the outside judge. The test 
 
 ```bash
 g++ -std=c++17 -Wall -Wextra -O2 -Ibackend backend/tests/test_dsa.cpp -o backend/test_dsa.exe
+g++ -std=c++17 -Wall -Wextra -O2 -Ibackend backend/tests/test_game.cpp backend/game/GameEngine.cpp -o backend/test_game.exe
 g++ -std=c++17 -Wall -Wextra -O2 -Ibackend backend/server/main.cpp backend/game/GameEngine.cpp -lws2_32 -o backend/stackbreaker_server.exe
 ```
 

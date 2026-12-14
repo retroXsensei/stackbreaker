@@ -1,0 +1,1087 @@
+{
+ "avlTree": {
+  "height": 3,
+  "lastRotation": "LL",
+  "nodes": [
+   {
+    "balanceFactor": 0,
+    "depth": 0,
+    "height": 3,
+    "id": 2,
+    "index": 0,
+    "leftIndex": 1,
+    "name": "BRAM",
+    "rightIndex": 3,
+    "score": 300
+   },
+   {
+    "balanceFactor": 1,
+    "depth": 1,
+    "height": 2,
+    "id": 4,
+    "index": 1,
+    "leftIndex": 2,
+    "name": "DUNE",
+    "rightIndex": -1,
+    "score": 200
+   },
+   {
+    "balanceFactor": 0,
+    "depth": 2,
+    "height": 1,
+    "id": 6,
+    "index": 2,
+    "leftIndex": -1,
+    "name": "VIVA",
+    "rightIndex": -1,
+    "score": 100
+   },
+   {
+    "balanceFactor": 0,
+    "depth": 1,
+    "height": 2,
+    "id": 1,
+    "index": 3,
+    "leftIndex": 4,
+    "name": "ARIA",
+    "rightIndex": 5,
+    "score": 500
+   },
+   {
+    "balanceFactor": 0,
+    "depth": 2,
+    "height": 1,
+    "id": 5,
+    "index": 4,
+    "leftIndex": -1,
+    "name": "ECHO",
+    "rightIndex": -1,
+    "score": 400
+   },
+   {
+    "balanceFactor": 0,
+    "depth": 2,
+    "height": 1,
+    "id": 3,
+    "index": 5,
+    "leftIndex": -1,
+    "name": "CYRA",
+    "rightIndex": -1,
+    "score": 800
+   }
+  ],
+  "ranking": [
+   {
+    "id": 3,
+    "name": "CYRA",
+    "rank": 1,
+    "score": 800
+   },
+   {
+    "id": 1,
+    "name": "ARIA",
+    "rank": 2,
+    "score": 500
+   },
+   {
+    "id": 5,
+    "name": "ECHO",
+    "rank": 3,
+    "score": 400
+   },
+   {
+    "id": 2,
+    "name": "BRAM",
+    "rank": 4,
+    "score": 300
+   },
+   {
+    "id": 4,
+    "name": "DUNE",
+    "rank": 5,
+    "score": 200
+   },
+   {
+    "id": 6,
+    "name": "VIVA",
+    "rank": 6,
+    "score": 100
+   }
+  ],
+  "rootIndex": 0,
+  "rotationCounts": {
+   "LL": 1,
+   "LR": 0,
+   "RL": 0,
+   "RR": 0
+  },
+  "size": 6
+ },
+ "benchmark": null,
+ "bossWheel": {
+  "active": false,
+  "current": null,
+  "wheel": []
+ },
+ "codex": null,
+ "expressionTrace": {
+  "available": true,
+  "evaluationSteps": [
+   {
+    "action": "push",
+    "stack": "[10]",
+    "step": 0,
+    "token": "10"
+   },
+   {
+    "action": "push",
+    "stack": "[10, 10]",
+    "step": 1,
+    "token": "10"
+   },
+   {
+    "action": "apply",
+    "stack": "[20]",
+    "step": 2,
+    "token": "+"
+   },
+   {
+    "action": "push",
+    "stack": "[20, 10]",
+    "step": 3,
+    "token": "10"
+   },
+   {
+    "action": "apply",
+    "stack": "[30]",
+    "step": 4,
+    "token": "+"
+   },
+   {
+    "action": "push",
+    "stack": "[30, 10]",
+    "step": 5,
+    "token": "10"
+   },
+   {
+    "action": "apply",
+    "stack": "[40]",
+    "step": 6,
+    "token": "+"
+   },
+   {
+    "action": "push",
+    "stack": "[40, 5]",
+    "step": 7,
+    "token": "5"
+   },
+   {
+    "action": "apply",
+    "stack": "[45]",
+    "step": 8,
+    "token": "+"
+   },
+   {
+    "action": "push",
+    "stack": "[45, 10]",
+    "step": 9,
+    "token": "10"
+   },
+   {
+    "action": "apply",
+    "stack": "[55]",
+    "step": 10,
+    "token": "+"
+   },
+   {
+    "action": "push",
+    "stack": "[55, 2]",
+    "step": 11,
+    "token": "2"
+   },
+   {
+    "action": "apply",
+    "stack": "[110]",
+    "step": 12,
+    "token": "*"
+   },
+   {
+    "action": "push",
+    "stack": "[110, 2]",
+    "step": 13,
+    "token": "2"
+   },
+   {
+    "action": "push",
+    "stack": "[110, 2, 12]",
+    "step": 14,
+    "token": "12"
+   },
+   {
+    "action": "apply",
+    "stack": "[110, 24]",
+    "step": 15,
+    "token": "*"
+   },
+   {
+    "action": "push",
+    "stack": "[110, 24, 2]",
+    "step": 16,
+    "token": "2"
+   },
+   {
+    "action": "apply",
+    "stack": "[110, 48]",
+    "step": 17,
+    "token": "*"
+   },
+   {
+    "action": "apply",
+    "stack": "[158]",
+    "step": 18,
+    "token": "+"
+   },
+   {
+    "action": "push",
+    "stack": "[158, 3]",
+    "step": 19,
+    "token": "3"
+   },
+   {
+    "action": "apply",
+    "stack": "[474]",
+    "step": 20,
+    "token": "*"
+   }
+  ],
+  "incrementalScore": 474,
+  "infix": "(((10 + 10 + 10 + 10 + 5 + 10) * 2 + 2 * 12 * 2) * 3)",
+  "matchesIncremental": true,
+  "postfix": "10 10 + 10 + 10 + 5 + 10 + 2 * 2 12 * 2 * + 3 *",
+  "postfixSteps": [
+   {
+    "action": "push",
+    "stack": "[(]",
+    "step": 0,
+    "token": "("
+   },
+   {
+    "action": "push",
+    "stack": "[(, (]",
+    "step": 1,
+    "token": "("
+   },
+   {
+    "action": "push",
+    "stack": "[(, (, (]",
+    "step": 2,
+    "token": "("
+   },
+   {
+    "action": "output",
+    "stack": "[(, (, (]",
+    "step": 3,
+    "token": "10"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[(, (, (, +]",
+    "step": 4,
+    "token": "+"
+   },
+   {
+    "action": "output",
+    "stack": "[(, (, (, +]",
+    "step": 5,
+    "token": "10"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[(, (, (, +]",
+    "step": 6,
+    "token": "+"
+   },
+   {
+    "action": "output",
+    "stack": "[(, (, (, +]",
+    "step": 7,
+    "token": "10"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[(, (, (, +]",
+    "step": 8,
+    "token": "+"
+   },
+   {
+    "action": "output",
+    "stack": "[(, (, (, +]",
+    "step": 9,
+    "token": "10"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[(, (, (, +]",
+    "step": 10,
+    "token": "+"
+   },
+   {
+    "action": "output",
+    "stack": "[(, (, (, +]",
+    "step": 11,
+    "token": "5"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[(, (, (, +]",
+    "step": 12,
+    "token": "+"
+   },
+   {
+    "action": "output",
+    "stack": "[(, (, (, +]",
+    "step": 13,
+    "token": "10"
+   },
+   {
+    "action": "pop-until-paren",
+    "stack": "[(, (]",
+    "step": 14,
+    "token": ")"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[(, (, *]",
+    "step": 15,
+    "token": "*"
+   },
+   {
+    "action": "output",
+    "stack": "[(, (, *]",
+    "step": 16,
+    "token": "2"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[(, (, +]",
+    "step": 17,
+    "token": "+"
+   },
+   {
+    "action": "output",
+    "stack": "[(, (, +]",
+    "step": 18,
+    "token": "2"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[(, (, +, *]",
+    "step": 19,
+    "token": "*"
+   },
+   {
+    "action": "output",
+    "stack": "[(, (, +, *]",
+    "step": 20,
+    "token": "12"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[(, (, +, *]",
+    "step": 21,
+    "token": "*"
+   },
+   {
+    "action": "output",
+    "stack": "[(, (, +, *]",
+    "step": 22,
+    "token": "2"
+   },
+   {
+    "action": "pop-until-paren",
+    "stack": "[(]",
+    "step": 23,
+    "token": ")"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[(, *]",
+    "step": 24,
+    "token": "*"
+   },
+   {
+    "action": "output",
+    "stack": "[(, *]",
+    "step": 25,
+    "token": "3"
+   },
+   {
+    "action": "pop-until-paren",
+    "stack": "[]",
+    "step": 26,
+    "token": ")"
+   }
+  ],
+  "prefix": "* + * + + + + + 10 10 10 10 5 10 2 * * 2 12 2 3",
+  "prefixResult": 474,
+  "prefixSteps": [
+   {
+    "action": "push",
+    "stack": "[)]",
+    "step": 0,
+    "token": ")"
+   },
+   {
+    "action": "output",
+    "stack": "[)]",
+    "step": 1,
+    "token": "3"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[), *]",
+    "step": 2,
+    "token": "*"
+   },
+   {
+    "action": "push",
+    "stack": "[), *, )]",
+    "step": 3,
+    "token": ")"
+   },
+   {
+    "action": "output",
+    "stack": "[), *, )]",
+    "step": 4,
+    "token": "2"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[), *, ), *]",
+    "step": 5,
+    "token": "*"
+   },
+   {
+    "action": "output",
+    "stack": "[), *, ), *]",
+    "step": 6,
+    "token": "12"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[), *, ), *, *]",
+    "step": 7,
+    "token": "*"
+   },
+   {
+    "action": "output",
+    "stack": "[), *, ), *, *]",
+    "step": 8,
+    "token": "2"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[), *, ), +]",
+    "step": 9,
+    "token": "+"
+   },
+   {
+    "action": "output",
+    "stack": "[), *, ), +]",
+    "step": 10,
+    "token": "2"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[), *, ), +, *]",
+    "step": 11,
+    "token": "*"
+   },
+   {
+    "action": "push",
+    "stack": "[), *, ), +, *, )]",
+    "step": 12,
+    "token": ")"
+   },
+   {
+    "action": "output",
+    "stack": "[), *, ), +, *, )]",
+    "step": 13,
+    "token": "10"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[), *, ), +, *, ), +]",
+    "step": 14,
+    "token": "+"
+   },
+   {
+    "action": "output",
+    "stack": "[), *, ), +, *, ), +]",
+    "step": 15,
+    "token": "5"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[), *, ), +, *, ), +, +]",
+    "step": 16,
+    "token": "+"
+   },
+   {
+    "action": "output",
+    "stack": "[), *, ), +, *, ), +, +]",
+    "step": 17,
+    "token": "10"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[), *, ), +, *, ), +, +, +]",
+    "step": 18,
+    "token": "+"
+   },
+   {
+    "action": "output",
+    "stack": "[), *, ), +, *, ), +, +, +]",
+    "step": 19,
+    "token": "10"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[), *, ), +, *, ), +, +, +, +]",
+    "step": 20,
+    "token": "+"
+   },
+   {
+    "action": "output",
+    "stack": "[), *, ), +, *, ), +, +, +, +]",
+    "step": 21,
+    "token": "10"
+   },
+   {
+    "action": "push-operator",
+    "stack": "[), *, ), +, *, ), +, +, +, +, +]",
+    "step": 22,
+    "token": "+"
+   },
+   {
+    "action": "output",
+    "stack": "[), *, ), +, *, ), +, +, +, +, +]",
+    "step": 23,
+    "token": "10"
+   },
+   {
+    "action": "pop-until-paren",
+    "stack": "[), *, ), +, *]",
+    "step": 24,
+    "token": "("
+   },
+   {
+    "action": "pop-until-paren",
+    "stack": "[), *]",
+    "step": 25,
+    "token": "("
+   },
+   {
+    "action": "pop-until-paren",
+    "stack": "[]",
+    "step": 26,
+    "token": "("
+   }
+  ],
+  "result": 474,
+  "valid": true
+ },
+ "hashTable": {
+  "bucketCount": 11,
+  "buckets": [
+   {
+    "bucket": 0,
+    "chainLength": 1,
+    "entries": [
+     {
+      "chainPosition": 0,
+      "chips": 24,
+      "key": "THREE_OF_A_KIND",
+      "mult": 3,
+      "timesPlayed": 0
+     }
+    ]
+   },
+   {
+    "bucket": 1,
+    "chainLength": 0,
+    "entries": []
+   },
+   {
+    "bucket": 2,
+    "chainLength": 3,
+    "entries": [
+     {
+      "chainPosition": 0,
+      "chips": 5,
+      "key": "HIGH_CARD",
+      "mult": 1,
+      "timesPlayed": 0
+     },
+     {
+      "chainPosition": 1,
+      "chips": 28,
+      "key": "STRAIGHT",
+      "mult": 3,
+      "timesPlayed": 0
+     },
+     {
+      "chainPosition": 2,
+      "chips": 50,
+      "key": "FOUR_OF_A_KIND",
+      "mult": 5,
+      "timesPlayed": 0
+     }
+    ]
+   },
+   {
+    "bucket": 3,
+    "chainLength": 0,
+    "entries": []
+   },
+   {
+    "bucket": 4,
+    "chainLength": 0,
+    "entries": []
+   },
+   {
+    "bucket": 5,
+    "chainLength": 0,
+    "entries": []
+   },
+   {
+    "bucket": 6,
+    "chainLength": 0,
+    "entries": []
+   },
+   {
+    "bucket": 7,
+    "chainLength": 1,
+    "entries": [
+     {
+      "chainPosition": 0,
+      "chips": 10,
+      "key": "PAIR",
+      "mult": 2,
+      "timesPlayed": 3
+     }
+    ]
+   },
+   {
+    "bucket": 8,
+    "chainLength": 1,
+    "entries": [
+     {
+      "chainPosition": 0,
+      "chips": 18,
+      "key": "TWO_PAIR",
+      "mult": 2,
+      "timesPlayed": 1
+     }
+    ]
+   },
+   {
+    "bucket": 9,
+    "chainLength": 2,
+    "entries": [
+     {
+      "chainPosition": 0,
+      "chips": 36,
+      "key": "FULL_HOUSE",
+      "mult": 4,
+      "timesPlayed": 0
+     },
+     {
+      "chainPosition": 1,
+      "chips": 75,
+      "key": "STRAIGHT_FLUSH",
+      "mult": 6,
+      "timesPlayed": 0
+     }
+    ]
+   },
+   {
+    "bucket": 10,
+    "chainLength": 1,
+    "entries": [
+     {
+      "chainPosition": 0,
+      "chips": 30,
+      "key": "FLUSH",
+      "mult": 3,
+      "timesPlayed": 0
+     }
+    ]
+   }
+  ],
+  "collisionCount": 3,
+  "size": 9
+ },
+ "mapGraph": {
+  "act": 1,
+  "bfsFound": true,
+  "bfsShortestPath": [
+   13,
+   15
+  ],
+  "bfsVisitOrder": [
+   13
+  ],
+  "bossNodeId": 15,
+  "currentNodeId": 13,
+  "dfsOrder": [
+   13,
+   15
+  ],
+  "dfsReachable": true,
+  "edges": [
+   {
+    "from": 0,
+    "to": 1
+   },
+   {
+    "from": 0,
+    "to": 2
+   },
+   {
+    "from": 0,
+    "to": 3
+   },
+   {
+    "from": 0,
+    "to": 4
+   },
+   {
+    "from": 1,
+    "to": 5
+   },
+   {
+    "from": 2,
+    "to": 6
+   },
+   {
+    "from": 2,
+    "to": 7
+   },
+   {
+    "from": 3,
+    "to": 7
+   },
+   {
+    "from": 4,
+    "to": 8
+   },
+   {
+    "from": 5,
+    "to": 9
+   },
+   {
+    "from": 5,
+    "to": 10
+   },
+   {
+    "from": 6,
+    "to": 10
+   },
+   {
+    "from": 6,
+    "to": 11
+   },
+   {
+    "from": 7,
+    "to": 10
+   },
+   {
+    "from": 8,
+    "to": 11
+   },
+   {
+    "from": 9,
+    "to": 12
+   },
+   {
+    "from": 9,
+    "to": 13
+   },
+   {
+    "from": 10,
+    "to": 13
+   },
+   {
+    "from": 11,
+    "to": 14
+   },
+   {
+    "from": 12,
+    "to": 15
+   },
+   {
+    "from": 13,
+    "to": 15
+   },
+   {
+    "from": 14,
+    "to": 15
+   },
+   {
+    "from": 4,
+    "to": 11
+   }
+  ],
+  "maxActs": 3,
+  "minFightsToBoss": 1,
+  "nodes": [
+   {
+    "id": 0,
+    "label": "Act I Gate",
+    "layer": 0,
+    "reachableToBoss": true,
+    "riskTier": 0,
+    "type": "START"
+   },
+   {
+    "id": 1,
+    "label": "Rust Kennel",
+    "layer": 1,
+    "reachableToBoss": true,
+    "riskTier": 1,
+    "type": "COMBAT"
+   },
+   {
+    "id": 2,
+    "label": "Ash Docks",
+    "layer": 1,
+    "reachableToBoss": true,
+    "riskTier": 1,
+    "type": "COMBAT"
+   },
+   {
+    "id": 3,
+    "label": "Scrap Pit",
+    "layer": 1,
+    "reachableToBoss": true,
+    "riskTier": 1,
+    "type": "COMBAT"
+   },
+   {
+    "id": 4,
+    "label": "Copper Vault",
+    "layer": 1,
+    "reachableToBoss": true,
+    "riskTier": 0,
+    "type": "COMBAT"
+   },
+   {
+    "id": 5,
+    "label": "Black Cache",
+    "layer": 2,
+    "reachableToBoss": true,
+    "riskTier": 1,
+    "type": "SHOP"
+   },
+   {
+    "id": 6,
+    "label": "Gilded Brute",
+    "layer": 2,
+    "reachableToBoss": true,
+    "riskTier": 1,
+    "type": "ELITE"
+   },
+   {
+    "id": 7,
+    "label": "Glitch Rift",
+    "layer": 2,
+    "reachableToBoss": true,
+    "riskTier": 1,
+    "type": "EVENT"
+   },
+   {
+    "id": 8,
+    "label": "Gilded Node",
+    "layer": 2,
+    "reachableToBoss": true,
+    "riskTier": 1,
+    "type": "TREASURE"
+   },
+   {
+    "id": 9,
+    "label": "Backstreet",
+    "layer": 3,
+    "reachableToBoss": true,
+    "riskTier": 1,
+    "type": "COMBAT"
+   },
+   {
+    "id": 10,
+    "label": "Cache Vault",
+    "layer": 3,
+    "reachableToBoss": true,
+    "riskTier": 1,
+    "type": "TREASURE"
+   },
+   {
+    "id": 11,
+    "label": "Pointer Hound",
+    "layer": 3,
+    "reachableToBoss": true,
+    "riskTier": 0,
+    "type": "ELITE"
+   },
+   {
+    "id": 12,
+    "label": "Quiet Terminal",
+    "layer": 4,
+    "reachableToBoss": true,
+    "riskTier": 1,
+    "type": "CAMPFIRE"
+   },
+   {
+    "id": 13,
+    "label": "Rat Alley",
+    "layer": 4,
+    "reachableToBoss": true,
+    "riskTier": 1,
+    "type": "COMBAT"
+   },
+   {
+    "id": 14,
+    "label": "Rust Kennel",
+    "layer": 4,
+    "reachableToBoss": true,
+    "riskTier": 0,
+    "type": "COMBAT"
+   },
+   {
+    "id": 15,
+    "label": "The Iron Compiler",
+    "layer": 5,
+    "reachableToBoss": true,
+    "riskTier": 1,
+    "type": "BOSS"
+   }
+  ],
+  "visitedPath": [
+   0,
+   3,
+   7,
+   10,
+   13
+  ]
+ },
+ "maxHeap": {
+  "isValid": true,
+  "items": [
+   {
+    "cards": "QH 10S 10D 5S KC",
+    "handName": "PAIR",
+    "id": 4,
+    "score": 474
+   },
+   {
+    "cards": "6H 6S KH JD JS",
+    "handName": "TWO_PAIR",
+    "id": 2,
+    "score": 168
+   },
+   {
+    "cards": "8C 2C QD 5S 2S",
+    "handName": "PAIR",
+    "id": 3,
+    "score": 122
+   },
+   {
+    "cards": "10H 4S JH 10D 9H",
+    "handName": "PAIR",
+    "id": 1,
+    "score": 130
+   }
+  ],
+  "order": "max",
+  "root": {
+   "cards": "QH 10S 10D 5S KC",
+   "handName": "PAIR",
+   "id": 4,
+   "score": 474
+  },
+  "size": 4
+ },
+ "minHeap": {
+  "isValid": true,
+  "items": [
+   {
+    "cards": "8C 2C QD 5S 2S",
+    "handName": "PAIR",
+    "id": 3,
+    "score": 122
+   },
+   {
+    "cards": "6H 6S KH JD JS",
+    "handName": "TWO_PAIR",
+    "id": 2,
+    "score": 168
+   },
+   {
+    "cards": "10H 4S JH 10D 9H",
+    "handName": "PAIR",
+    "id": 1,
+    "score": 130
+   },
+   {
+    "cards": "QH 10S 10D 5S KC",
+    "handName": "PAIR",
+    "id": 4,
+    "score": 474
+   }
+  ],
+  "order": "min",
+  "root": {
+   "cards": "8C 2C QD 5S 2S",
+   "handName": "PAIR",
+   "id": 3,
+   "score": 122
+  },
+  "size": 4
+ },
+ "priorityIntents": [],
+ "relicList": {
+  "headIndex": 0,
+  "links": [
+   {
+    "index": 0,
+    "nextIndex": 1,
+    "prevIndex": -1,
+    "relic": {
+     "cost": 5,
+     "description": "+12 Chips for every Spade played.",
+     "effect": "SUIT_CHIPS",
+     "id": 4,
+     "name": "Frost Spade",
+     "suit": "SPADES",
+     "value": 12
+    }
+   },
+   {
+    "index": 1,
+    "nextIndex": -1,
+    "prevIndex": 0,
+    "relic": {
+     "cost": 14,
+     "description": "x3 to the running Expression Stack Power.",
+     "effect": "X_MULT",
+     "id": 18,
+     "name": "Triple Crown",
+     "suit": null,
+     "value": 3
+    }
+   }
+  ],
+  "size": 2,
+  "tailIndex": 1
+ },
+ "sort": null
+}

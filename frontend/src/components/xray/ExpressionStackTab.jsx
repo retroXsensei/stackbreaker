@@ -49,17 +49,15 @@ export const ExpressionStackTab = memo(function ExpressionStackTab({ expressionT
 
   useEffect(() => {
     if (!playing || steps.length === 0) return undefined;
-    const timer = setInterval(() => {
-      setStepIdx((prev) => {
-        if (prev >= steps.length - 1) {
-          setPlaying(false);
-          return prev;
-        }
-        return prev + 1;
-      });
+    if (stepIdx >= steps.length - 1) {
+      setPlaying(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setStepIdx((prev) => Math.min(steps.length - 1, prev + 1));
     }, 520);
-    return () => clearInterval(timer);
-  }, [playing, steps.length]);
+    return () => clearTimeout(timer);
+  }, [playing, stepIdx, steps.length]);
 
   const clampedIdx = steps.length > 0 ? Math.min(stepIdx, steps.length - 1) : 0;
   const activeStep = steps[clampedIdx] || null;
@@ -258,8 +256,8 @@ export const ExpressionStackTab = memo(function ExpressionStackTab({ expressionT
         </div>
 
         {/* Active Step Detail + Live Vertical Stack */}
-        <div className="grid grid-cols-12 gap-3 items-stretch">
-          <div className="col-span-7 rounded-lg p-3 bg-[#050810] border border-white/10 flex flex-col justify-between gap-2">
+        <div className="grid grid-cols-1 @[420px]:grid-cols-12 gap-3 items-stretch">
+          <div className="@[420px]:col-span-7 rounded-lg p-3 bg-[#050810] border border-white/10 flex flex-col justify-between gap-2">
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-mono-num text-[#94a3b8]">ACTIVE TOKEN</span>
@@ -292,7 +290,7 @@ export const ExpressionStackTab = memo(function ExpressionStackTab({ expressionT
           </div>
 
           {/* Live Vertical Stack */}
-          <div className="col-span-5 rounded-lg p-2.5 bg-[#050810] border border-[#22d3ee]/30 flex flex-col justify-between min-h-[188px]">
+          <div className="@[420px]:col-span-5 rounded-lg p-2.5 bg-[#050810] border border-[#22d3ee]/30 flex flex-col justify-between min-h-[188px]">
             <div className="flex items-center justify-between text-[10px] font-mono-num text-[#22d3ee] pb-1.5 border-b border-white/10">
               <span>LIVE STACK</span>
               <span>DEPTH: {stackItems.length}</span>

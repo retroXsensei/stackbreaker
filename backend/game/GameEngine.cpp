@@ -14,9 +14,8 @@ static const int SHOP_PRUNE_COST = 5;
 static const int HAND_RULE_BUCKETS = 11;
 static const int MAX_PLAY = 5;
 static const int BASE_DISCARDS = 3;
-static const int START_HP = 60;
+static const int START_HP = 45;
 static const int START_GOLD = 12;
-static const int MAX_DIAMOND_GOLD_PER_COMBAT = 6;
 static const int BENCHMARK_MAX = 10000;
 static const int NAME_MAX = 24;
 static const long long SCORE_MAX = 1000000000LL;
@@ -24,13 +23,23 @@ static const int EXTRA_HAND_ID = 101;
 static const int EXTRA_DISCARD_ID = 102;
 static const int HEAL_POTION_ID = 103;
 static const int MAX_ACTS = 3;
+static const int GUARD_BASE_SHIELD = 3;
+static const int GUARD_POWER_DIVISOR = 7;
+static const int SIPHON_HEAL_PER_ACT = 15;
+static const int NORMAL_HP[3] = {260, 700, 1300};
+static const int ELITE_HP[3] = {420, 1050, 1900};
+static const int BOSS_HP[3] = {720, 1500, 2700};
+static const int MODERATE_HIT[3] = {8, 10, 15};
+static const int SETUP_HIT[3] = {3, 5, 8};
+static const int SPIKE_HIT[3] = {16, 20, 30};
+static const int ARMOR_SETUP[3] = {16, 40, 80};
 
 GameEngine::GameEngine()
     : handRules(HAND_RULE_BUCKETS), nextLeaderId(1), currentRunId(0), currentSeed(0), phaseName("NO_GAME"),
       currentAct(1), hp(START_HP), maxHp(START_HP), shield(0), goldCount(0), totalScore(0), extraHands(0),
       extraDiscards(0), clearedCount(0), nextCardId(1), rngState(88172645463325252ULL), currentNode(-1), bossNode(-1),
       bossReachable(false), combatActive(false), combatNode(-1), targetScore(0), roundScore(0), handsLeft(0),
-      discardsLeft(0), combatRound(0), sortedThisTurn(false), diamondGoldThisCombat(0), lowestIntentPriority(0),
+      discardsLeft(0), combatRound(0), sortedThisTurn(false), lowestIntentPriority(0),
       shopStock(SHOP_SLOTS), nextShopItemId(1), shopPrunedHere(false), nextPlayedId(1), lastHandAvailable(false),
       sortAvailable(false) {
     seedHandRules();
@@ -58,8 +67,8 @@ int GameEngine::shopPruneCost() const { return SHOP_PRUNE_COST; }
 void GameEngine::seedHandRules() {
     const char* names[9] = {"HIGH_CARD", "PAIR",       "TWO_PAIR",       "THREE_OF_A_KIND", "STRAIGHT",
                             "FLUSH",     "FULL_HOUSE", "FOUR_OF_A_KIND", "STRAIGHT_FLUSH"};
-    int chips[9] = {5, 10, 18, 24, 28, 30, 36, 50, 75};
-    int mult[9] = {1, 2, 2, 3, 3, 3, 4, 5, 6};
+    int chips[9] = {5, 10, 20, 30, 30, 35, 40, 60, 90};
+    int mult[9] = {1, 2, 2, 3, 4, 4, 4, 6, 8};
     for (int i = 0; i < 9; i++) {
         HandRule rule;
         rule.name = names[i];
@@ -80,18 +89,18 @@ void GameEngine::seedRelicCatalog() {
         const char* text;
     };
     Spec specs[18] = {
-        {"Whetstone", "ADD_CHIPS", 25, -1, 5, "+25 Chips added to every evaluated poker hand."},
-        {"Iron Buckler", "GUARD_BONUS", 12, -1, 5, "+12 bonus Shield whenever you choose GUARD."},
-        {"Ember Heart", "SUIT_CHIPS", 12, 1, 5, "+12 Chips for every Heart played."},
-        {"Frost Spade", "SUIT_CHIPS", 12, 0, 5, "+12 Chips for every Spade played."},
-        {"Emerald Club", "SUIT_CHIPS", 12, 3, 5, "+12 Chips for every Club played."},
-        {"Diamond Lens", "SUIT_CHIPS", 12, 2, 5, "+12 Chips for every Diamond played."},
+        {"Whetstone", "ADD_CHIPS", 10, -1, 5, "+10 Chips added to every evaluated poker hand."},
+        {"Iron Buckler", "GUARD_BONUS", 6, -1, 5, "+6 bonus Shield whenever you choose GUARD."},
+        {"Ember Heart", "SUIT_CHIPS", 6, 1, 5, "+6 Chips for every scoring Heart."},
+        {"Frost Spade", "SUIT_CHIPS", 6, 0, 5, "+6 Chips for every scoring Spade."},
+        {"Emerald Club", "SUIT_CHIPS", 6, 3, 5, "+6 Chips for every scoring Club."},
+        {"Diamond Lens", "SUIT_CHIPS", 6, 2, 5, "+6 Chips for every scoring Diamond."},
         {"Lucky Clover", "ADD_MULT", 2, -1, 6, "+2 Mult applied to every Chip scored so far."},
         {"Gilded Coin", "ADD_SCORE", 55, -1, 5, "+55 flat Power added directly to the chain."},
         {"Minimalist Ring", "SMALL_HAND_X", 2, -1, 7, "x2 Power when playing 3 or fewer cards."},
         {"Pocket Watch", "HELD_CHIPS", 8, -1, 6, "+8 Chips for every card remaining in your hand."},
         {"Spiked Bulwark", "SHIELD_BASH", 2, -1, 8, "+8 Start Shield per turn; adds 2x current Shield to Power."},
-        {"Blood Chalice", "VAMPIRIC_SURGE", 3, 1, 8, "Hearts heal +2 extra HP and grant +3 Mult when played."},
+        {"Blood Chalice", "VAMPIRIC_SURGE", 3, 1, 8, "Scoring Hearts heal 2 HP each and grant +3 Mult."},
         {"LIFO Capacitor", "HOLD_STACK_SYNERGY", 22, -1, 7, "+22 Chips for every card stored in your Hold Stack."},
         {"QuickSort Blade", "SORTED_BONUS", 3, -1, 7, "+3 Mult if you sorted your hand this turn."},
         {"Midas Ledger", "GOLD_POWER", 3, -1, 7, "+3 Chips for every 5 Gold you currently hold."},
@@ -175,12 +184,58 @@ int GameEngine::randomBelow(int bound) {
 }
 
 static const int MIN_ROUTE_FIGHTS = 2;
+static const int MAP_LAYERS = 6;
+static const int MAP_ROWS = 3;
+static const int MAP_ATTEMPTS = 256;
+static const int MIDDLE_SLOTS = 6;
+
+static const char* const COMBAT_NAMES[3][8] = {
+    {"Rat Alley", "Rust Kennel", "Ash Docks", "Scrap Pit", "Copper Foundry", "Backstreet Brawl", "Smelter Row",
+     "Sewer Junction"},
+    {"Shard Spire", "Echo Hall", "Null Trench", "Cinder Gate", "Glitch Crypt", "Obsidian Steps", "Static Marsh",
+     "Mirror Maze"},
+    {"Void Bridge", "Core Conduit", "Entropy Ward", "Apex Spire", "Data Abyss", "Crown Rampart", "Kernel Breach",
+     "Overflow Gate"}};
+static const char* const ELITE_NAMES[3][5] = {
+    {"Iron Warden", "Gilded Brute", "Pointer Hound", "Rivet Ogre", "Furnace Knight"},
+    {"Null Sentinel", "Corrupt Weaver", "Heap Colossus", "Hash Wraith", "Shard Matriarch"},
+    {"AVL Executioner", "Cycle Reaper", "Stack Leviathan", "Deadlock Twins", "Segfault Hydra"}};
+static const char* const SHOP_NAMES[3][4] = {
+    {"Night Market", "Scrap Bazaar", "Tinker Stall", "Pawn Cellar"},
+    {"Curio Exchange", "Prism Emporium", "Echo Bazaar", "Glass Broker"},
+    {"Black Cache", "Void Exchange", "Last Arcade", "Core Commissary"}};
+static const char* const CAMP_NAMES[3][4] = {
+    {"Ember Camp", "Boiler Nook", "Lantern Rest", "Furnace Hearth"},
+    {"Safe Checkpoint", "Crystal Grotto", "Quiet Terminal", "Prism Bonfire"},
+    {"Stasis Pod", "Null Haven", "Last Light", "Cold Boot Shelter"}};
+static const char* const EVENT_NAMES[3][5] = {
+    {"Shrine Signal", "Rusted Oracle", "Pipe Whisper", "Junk Seer", "Flicker Booth"},
+    {"Glitch Rift", "Echo Chamber", "Mirror Pool", "Broken Beacon", "Shard Choir"},
+    {"Lost Archive", "Void Whisper", "Core Dump", "Recursion Well", "Kernel Panic"}};
+static const char* const TREASURE_NAMES[3][5] = {
+    {"Cache Vault", "Copper Vault", "Smuggler Chest", "Rust Lockbox", "Brass Strongbox"},
+    {"Relic Chest", "Crystal Hoard", "Prism Coffer", "Shard Trove", "Echo Safe"},
+    {"Gilded Node", "Void Reliquary", "Crown Hoard", "Apex Treasury", "Root Vault"}};
+static const char* const BOSS_NAMES[3] = {"The Iron Compiler", "The Null Sovereign", "The Stack Tyrant"};
+static const char* const GATE_NAMES[3] = {"Act I Gate", "Act II Gate", "Act III Gate"};
+
+static bool isFightType(const string& type) { return type == "COMBAT" || type == "ELITE"; }
+
+static bool isUniquePerLayer(const string& type) { return type == "SHOP" || type == "CAMPFIRE" || type == "TREASURE"; }
 
 void GameEngine::buildActMap(int actNum) {
-    for (int attempt = 0; attempt < 32; attempt++) {
+    for (int attempt = 0; attempt < MAP_ATTEMPTS; attempt++) {
         generateActLayout(actNum);
-        if (minFightsToBoss(currentNode) >= MIN_ROUTE_FIGHTS) return;
+        if (layoutIsValid()) return;
     }
+}
+
+ActionResult GameEngine::loadActMap(int actNum) {
+    if (phaseName != "MAP" && phaseName != "NO_GAME") return fail("INVALID_PHASE", "Act maps can only be loaded on the map");
+    if (actNum < 1 || actNum > MAX_ACTS) return fail("INVALID_FIELD", "Act must be between 1 and 3");
+    currentAct = actNum;
+    buildActMap(currentAct);
+    return ActionResult();
 }
 
 int GameEngine::minFightsToBoss(int from) const {
@@ -198,10 +253,40 @@ int GameEngine::minFightsToBoss(int from) const {
             if (best[next[i]] < bestNext) bestNext = best[next[i]];
         }
         if (bestNext == UNREACHABLE) continue;
-        string t = rooms[id].type;
-        best[id] = bestNext + ((t == "COMBAT" || t == "ELITE") ? 1 : 0);
+        best[id] = bestNext + (isFightType(rooms[id].type) ? 1 : 0);
     }
     return best[from] >= UNREACHABLE ? 0 : best[from];
+}
+
+bool GameEngine::layerRepeatsUniqueRoom(int layer) const {
+    for (int i = 0; i < rooms.size(); i++) {
+        if (rooms[i].layer != layer || !isUniquePerLayer(rooms[i].type)) continue;
+        for (int j = i + 1; j < rooms.size(); j++) {
+            if (rooms[j].layer == layer && rooms[j].type == rooms[i].type) return true;
+        }
+    }
+    return false;
+}
+
+bool GameEngine::layoutIsValid() const {
+    int n = rooms.size();
+    if (n == 0 || currentNode < 0 || bossNode < 0) return false;
+    if (minFightsToBoss(currentNode) < MIN_ROUTE_FIGHTS) return false;
+    if (floorMap.bfsShortestPath(currentNode, bossNode).size() >= MAP_LAYERS) return false;
+    for (int layer = 1; layer < MAP_LAYERS - 1; layer++) {
+        if (layerRepeatsUniqueRoom(layer)) return false;
+    }
+    for (int id = 0; id < n; id++) {
+        if (!floorMap.dfsReachable(id, bossNode)) return false;
+        if (id == currentNode || id == bossNode) continue;
+        DynamicArray<int> next = floorMap.neighbors(id);
+        bool varied = false;
+        for (int i = 0; i < next.size(); i++) {
+            if (rooms[next[i]].type != rooms[id].type) varied = true;
+        }
+        if (!varied) return false;
+    }
+    return true;
 }
 
 void GameEngine::generateActLayout(int actNum) {
@@ -210,35 +295,13 @@ void GameEngine::generateActLayout(int actNum) {
     mapEdges.clear();
     visited.clear();
 
-    const char* combatPool[3][6] = {
-        {"Rat Alley", "Rust Kennel", "Ash Docks", "Scrap Pit", "Copper Vault", "Backstreet"},
-        {"Shard Spire", "Echo Hall", "Null Trench", "Cinder Gate", "Glitch Crypt", "Obsidian Steps"},
-        {"Void Bridge", "Core Conduit", "Entropy Ward", "Apex Spire", "Data Abyss", "Crown Rampart"}};
-    const char* elitePool[3][3] = {{"Iron Warden", "Gilded Brute", "Pointer Hound"},
-                                   {"Null Sentinel", "Corrupt Weaver", "Heap Colossus"},
-                                   {"Avl Executioner", "Cycle Reaper", "Stack Leviathan"}};
-    const char* shopPool[3] = {"Night Market", "Curio Exchange", "Black Cache"};
-    const char* campPool[3] = {"Ember Camp", "Safe Checkpoint", "Quiet Terminal"};
-    const char* eventPool[3] = {"Shrine Signal", "Glitch Rift", "Lost Archive"};
-    const char* treasurePool[3] = {"Cache Vault", "Relic Chest", "Gilded Node"};
-    const char* bossNames[3] = {"The Iron Compiler", "The Null Sovereign", "The Stack Tyrant"};
-    const char* gateNames[3] = {"Act I Gate", "Act II Gate", "Act III Gate"};
-
     int a = actNum - 1;
     if (a < 0) a = 0;
     if (a > 2) a = 2;
 
-    const int LAYERS = 6;
-    int widths[LAYERS];
-    widths[0] = 1;
-    widths[1] = 3 + randomBelow(2);
-    widths[2] = 3 + randomBelow(2);
-    widths[3] = 3 + randomBelow(2);
-    widths[4] = 2 + randomBelow(2);
-    widths[5] = 1;
-
-    int layerStart[LAYERS];
-    for (int layer = 0; layer < LAYERS; layer++) {
+    int widths[MAP_LAYERS] = {1, MAP_ROWS, MAP_ROWS, MAP_ROWS, MAP_ROWS, 1};
+    int layerStart[MAP_LAYERS];
+    for (int layer = 0; layer < MAP_LAYERS; layer++) {
         layerStart[layer] = rooms.size();
         for (int i = 0; i < widths[layer]; i++) {
             RoomNode room;
@@ -247,125 +310,161 @@ void GameEngine::generateActLayout(int actNum) {
             rooms.pushBack(room);
         }
     }
-    int total = rooms.size();
-    DynamicArray<int> incoming(total);
-    for (int i = 0; i < total; i++) incoming.pushBack(0);
+    int startId = 0;
+    int endBoss = rooms.size() - 1;
+    auto at = [&](int layer, int row) -> int { return layerStart[layer] + row; };
 
-    auto link = [&](int from, int to) {
+    auto link = [&](int from, int to, bool shortcut) {
         if (floorMap.neighbors(from).indexOf(to) >= 0) return;
         floorMap.addEdge(from, to);
-        incoming[to]++;
         MapEdge edge;
         edge.from = from;
         edge.to = to;
+        edge.isShortcut = shortcut;
         mapEdges.pushBack(edge);
     };
-    auto mapIndex = [](int i, int fromWidth, int toWidth) -> int {
-        if (fromWidth <= 1 || toWidth <= 1) return 0;
-        return (i * (toWidth - 1) * 2 + (fromWidth - 1)) / (2 * (fromWidth - 1));
-    };
 
-    for (int layer = 0; layer < LAYERS - 1; layer++) {
-        int w = widths[layer];
-        int nw = widths[layer + 1];
-        int next = layerStart[layer + 1];
-        for (int i = 0; i < w; i++) {
-            int from = layerStart[layer] + i;
-            if (w == 1) {
-                for (int k = 0; k < nw; k++) link(from, next + k);
-                continue;
-            }
-            int j = mapIndex(i, w, nw);
-            link(from, next + j);
-            if (randomBelow(100) < 45) {
-                int k = j + (randomBelow(2) == 0 ? -1 : 1);
-                if (k >= 0 && k < nw) link(from, next + k);
-            }
-        }
-        for (int k = 0; k < nw; k++) {
-            if (incoming[next + k] == 0) link(layerStart[layer] + mapIndex(k, nw, w), next + k);
-        }
+    for (int row = 0; row < MAP_ROWS; row++) link(startId, at(1, row), false);
+    for (int layer = 1; layer < MAP_LAYERS - 2; layer++) {
+        link(at(layer, 0), at(layer + 1, 0), false);
+        link(at(layer, 0), at(layer + 1, 1), false);
+        int middleShape = randomBelow(4);
+        if (middleShape != 1) link(at(layer, 1), at(layer + 1, 0), false);
+        if (middleShape != 3) link(at(layer, 1), at(layer + 1, 1), false);
+        if (middleShape != 0) link(at(layer, 1), at(layer + 1, 2), false);
+        link(at(layer, 2), at(layer + 1, 1), false);
+        link(at(layer, 2), at(layer + 1, 2), false);
     }
+    for (int row = 0; row < MAP_ROWS; row++) link(at(MAP_LAYERS - 2, row), endBoss, false);
 
-    int shortcutLayer = 1 + randomBelow(2);
-    int shortcutFrom = layerStart[shortcutLayer] + randomBelow(widths[shortcutLayer]);
-    int shortcutIndex = mapIndex(shortcutFrom - layerStart[shortcutLayer], widths[shortcutLayer], widths[shortcutLayer + 2]);
-    link(shortcutFrom, layerStart[shortcutLayer + 2] + shortcutIndex);
-
-    int startId = 0;
-    int endBoss = total - 1;
-    int shortestLen = floorMap.bfsShortestPath(startId, endBoss).size();
-    for (int id = 1; id < endBoss; id++) {
-        int toHere = floorMap.bfsShortestPath(startId, id).size();
-        int toBoss = floorMap.bfsShortestPath(id, endBoss).size();
-        rooms[id].riskTier = (toHere > 0 && toBoss > 0 && toHere + toBoss - 1 == shortestLen) ? 0 : 1;
-    }
-    rooms[startId].riskTier = 0;
-    rooms[endBoss].riskTier = 1;
-
-    auto pickType = [&](int layer, bool detour) -> string {
-        const char* types[6] = {"COMBAT", "ELITE", "EVENT", "SHOP", "TREASURE", "CAMPFIRE"};
-        int weights[6] = {0, 0, 0, 0, 0, 0};
-        if (layer == 1) return "COMBAT";
-        if (layer == LAYERS - 2) {
-            int w4[6] = {20, detour ? 22 : 6, 0, 18, 0, 40};
-            for (int t = 0; t < 6; t++) weights[t] = w4[t];
-        } else if (detour) {
-            int wd[6] = {22, 28, 16, 10, 24, layer == 3 ? 8 : 0};
-            for (int t = 0; t < 6; t++) weights[t] = wd[t];
-        } else {
-            int wm[6] = {44, 8, 24, 14, 4, layer == 3 ? 10 : 0};
-            for (int t = 0; t < 6; t++) weights[t] = wm[t];
+    auto shuffleTypes = [&](string* items, int count) {
+        for (int i = count - 1; i > 0; i--) {
+            int j = randomBelow(i + 1);
+            string held = items[i];
+            items[i] = items[j];
+            items[j] = held;
         }
-        int sum = 0;
-        for (int t = 0; t < 6; t++) sum += weights[t];
-        int roll = randomBelow(sum);
-        for (int t = 0; t < 6; t++) {
-            if (roll < weights[t]) return types[t];
-            roll -= weights[t];
-        }
-        return "COMBAT";
     };
 
     rooms[startId].type = "START";
     rooms[endBoss].type = "BOSS";
-    for (int id = 1; id < endBoss; id++) rooms[id].type = pickType(rooms[id].layer, rooms[id].riskTier > 0);
 
-    auto countType = [&](const string& type) -> int {
-        int found = 0;
-        for (int id = 1; id < endBoss; id++) {
-            if (rooms[id].type == type) found++;
+    string openerOdd = randomBelow(100) < 65 ? "EVENT" : "TREASURE";
+    string prepThird = openerOdd == "EVENT" ? "TREASURE" : "EVENT";
+    string prep[MAP_ROWS] = {"CAMPFIRE", "SHOP", prepThird};
+    shuffleTypes(prep, MAP_ROWS);
+    for (int row = 0; row < MAP_ROWS; row++) rooms[at(MAP_LAYERS - 2, row)].type = prep[row];
+
+    string opener[MAP_ROWS] = {"COMBAT", "COMBAT", openerOdd};
+    shuffleTypes(opener, MAP_ROWS);
+    int oddRow = 0;
+    for (int row = 0; row < MAP_ROWS; row++) {
+        rooms[at(1, row)].type = opener[row];
+        if (opener[row] == openerOdd) oddRow = row;
+    }
+
+    bool inOddCone[MIDDLE_SLOTS];
+    for (int slot = 0; slot < MIDDLE_SLOTS; slot++) inOddCone[slot] = false;
+    for (int row = 0; row < MAP_ROWS; row++) {
+        if (floorMap.neighbors(at(1, oddRow)).indexOf(at(2, row)) >= 0) inOddCone[row] = true;
+    }
+    for (int row = 0; row < MAP_ROWS; row++) {
+        for (int prev = 0; prev < MAP_ROWS; prev++) {
+            if (inOddCone[prev] && floorMap.neighbors(at(2, prev)).indexOf(at(3, row)) >= 0) inOddCone[MAP_ROWS + row] = true;
         }
-        return found;
-    };
-    auto forceType = [&](int layer, const string& type, const string& keep) {
-        int width = widths[layer];
-        int slot = randomBelow(width);
-        for (int step = 0; step < width; step++) {
-            int id = layerStart[layer] + (slot + step) % width;
-            if (rooms[id].type != keep || countType(keep) > 1) {
-                rooms[id].type = type;
-                return;
+    }
+    int freeSlots[MIDDLE_SLOTS];
+    int freeCount = 0;
+    for (int slot = 0; slot < MIDDLE_SLOTS; slot++) {
+        if (!inOddCone[slot]) freeSlots[freeCount++] = slot;
+    }
+    int restSlot = -1;
+    if (freeCount > 0 && randomBelow(100) < 85) restSlot = freeSlots[randomBelow(freeCount)];
+
+    int fightSlots = restSlot >= 0 ? MIDDLE_SLOTS - 1 : MIDDLE_SLOTS;
+    int middleElites = 3;
+    if (fightSlots < MIDDLE_SLOTS && randomBelow(10) >= 3 + 2 * a) middleElites = 2;
+    string fights[MIDDLE_SLOTS];
+    for (int i = 0; i < fightSlots; i++) fights[i] = i < middleElites ? "ELITE" : "COMBAT";
+    shuffleTypes(fights, fightSlots);
+    const char* restTypes[4] = {"SHOP", "CAMPFIRE", "EVENT", "TREASURE"};
+    int nextFight = 0;
+    for (int slot = 0; slot < MIDDLE_SLOTS; slot++) {
+        int id = at(2 + slot / MAP_ROWS, slot % MAP_ROWS);
+        rooms[id].type = slot == restSlot ? restTypes[randomBelow(4)] : fights[nextFight++];
+    }
+
+    const int MAX_SHORTCUTS = 2 * MAP_ROWS * MAP_ROWS;
+    int shortFrom[MAX_SHORTCUTS];
+    int shortTo[MAX_SHORTCUTS];
+    int shortCount = 0;
+    for (int row = 0; row < MAP_ROWS; row++) {
+        for (int target = 0; target < MAP_ROWS; target++) {
+            if (row - target > 1 || target - row > 1) continue;
+            if (rooms[at(1, row)].type == "COMBAT" && rooms[at(3, target)].type == "ELITE") {
+                shortFrom[shortCount] = at(1, row);
+                shortTo[shortCount++] = at(3, target);
+            }
+            int source = at(2, row);
+            if (!isFightType(rooms[source].type)) continue;
+            bool fedByFights = true;
+            for (int prev = 0; prev < MAP_ROWS; prev++) {
+                int feeder = at(1, prev);
+                if (floorMap.neighbors(feeder).indexOf(source) >= 0 && !isFightType(rooms[feeder].type)) fedByFights = false;
+            }
+            if (fedByFights) {
+                shortFrom[shortCount] = source;
+                shortTo[shortCount++] = at(4, target);
             }
         }
-    };
-    if (countType("CAMPFIRE") == 0) forceType(LAYERS - 2, "CAMPFIRE", "SHOP");
-    if (countType("SHOP") == 0) forceType(2 + randomBelow(2), "SHOP", "CAMPFIRE");
+    }
+    int wanted = 1 + randomBelow(2);
+    while (wanted > 0 && shortCount > 0) {
+        int pick = randomBelow(shortCount);
+        int from = shortFrom[pick];
+        int to = shortTo[pick];
+        link(from, to, true);
+        wanted--;
+        int kept = 0;
+        for (int i = 0; i < shortCount; i++) {
+            if (shortFrom[i] == from || shortTo[i] == to) continue;
+            shortFrom[kept] = shortFrom[i];
+            shortTo[kept++] = shortTo[i];
+        }
+        shortCount = kept;
+    }
 
-    int combatIdx = randomBelow(6);
-    int eliteIdx = randomBelow(3);
-    for (int id = 0; id < total; id++) {
+    auto labelTaken = [&](const string& name) -> bool {
+        for (int id = 0; id < rooms.size(); id++) {
+            if (rooms[id].label == name) return true;
+        }
+        return false;
+    };
+    auto pickLabel = [&](const char* const* pool, int size) -> string {
+        int open = 0;
+        for (int i = 0; i < size; i++) {
+            if (!labelTaken(pool[i])) open++;
+        }
+        int skip = randomBelow(open);
+        for (int i = 0; i < size; i++) {
+            if (labelTaken(pool[i])) continue;
+            if (skip == 0) return pool[i];
+            skip--;
+        }
+        return pool[0];
+    };
+
+    for (int id = 0; id <= endBoss; id++) {
         string type = rooms[id].type;
-        string label;
-        if (type == "START") label = gateNames[a];
-        else if (type == "BOSS") label = bossNames[a];
-        else if (type == "SHOP") label = shopPool[randomBelow(3)];
-        else if (type == "CAMPFIRE") label = campPool[randomBelow(3)];
-        else if (type == "EVENT") label = eventPool[randomBelow(3)];
-        else if (type == "TREASURE") label = treasurePool[randomBelow(3)];
-        else if (type == "ELITE") label = elitePool[a][(eliteIdx++) % 3];
-        else label = combatPool[a][(combatIdx++) % 6];
-        rooms[id].label = label;
+        if (type == "START") rooms[id].label = GATE_NAMES[a];
+        else if (type == "BOSS") rooms[id].label = BOSS_NAMES[a];
+        else if (type == "SHOP") rooms[id].label = pickLabel(SHOP_NAMES[a], 4);
+        else if (type == "CAMPFIRE") rooms[id].label = pickLabel(CAMP_NAMES[a], 4);
+        else if (type == "EVENT") rooms[id].label = pickLabel(EVENT_NAMES[a], 5);
+        else if (type == "TREASURE") rooms[id].label = pickLabel(TREASURE_NAMES[a], 5);
+        else if (type == "ELITE") rooms[id].label = pickLabel(ELITE_NAMES[a], 5);
+        else rooms[id].label = pickLabel(COMBAT_NAMES[a], 8);
+        rooms[id].riskTier = (type == "ELITE" || type == "TREASURE") ? 1 : 0;
     }
 
     currentNode = startId;
@@ -497,7 +596,6 @@ void GameEngine::resetRun() {
     discardsLeft = 0;
     combatRound = 0;
     sortedThisTurn = false;
-    diamondGoldThisCombat = 0;
     debuffWheel.clear();
     intents.clear();
     lowestIntentPriority = 0;
@@ -629,18 +727,18 @@ void GameEngine::setupEnemyForRoom(const RoomNode& room) {
         if (currentAct == 1) {
             enemy.archetype = "SENTINEL";
             enemy.subtitle = "Act I Boss · Forged Guard & Debuff Wheel";
-            enemy.maxHp = 800;
-            enemy.armor = 40;
+            enemy.maxHp = BOSS_HP[0];
+            enemy.armor = ARMOR_SETUP[0];
         } else if (currentAct == 2) {
             enemy.archetype = "CORRUPTOR";
             enemy.subtitle = "Act II Boss · Injects Persistent Glitches";
-            enemy.maxHp = 2150;
-            enemy.armor = 80;
+            enemy.maxHp = BOSS_HP[1];
+            enemy.armor = ARMOR_SETUP[1];
         } else {
             enemy.archetype = "TYRANT";
             enemy.subtitle = "Final Boss · Escalating Assault & Siphon";
-            enemy.maxHp = 3100;
-            enemy.armor = 140;
+            enemy.maxHp = BOSS_HP[2];
+            enemy.armor = ARMOR_SETUP[2];
         }
     } else if (room.type == "ELITE") {
         enemy.name = room.label;
@@ -655,9 +753,8 @@ void GameEngine::setupEnemyForRoom(const RoomNode& room) {
             enemy.archetype = "SENTINEL";
             enemy.subtitle = "Elite Sentinel · Fortifies Armor & Strikes";
         }
-        int baseHp = currentAct == 1 ? 520 : (currentAct == 2 ? 1500 : 2200);
-        enemy.maxHp = baseHp + randomBelow(60) * currentAct;
-        enemy.armor = currentAct * 25;
+        enemy.maxHp = ELITE_HP[currentAct - 1] + randomBelow(ELITE_HP[currentAct - 1] / 10);
+        enemy.armor = ARMOR_SETUP[currentAct - 1];
     } else {
         const char* archs[4] = {"BRUISER", "SENTINEL", "CORRUPTOR", "VAMPIRE"};
         const char* subs[4] = {"Heavy Strike Archetype", "Armored Defender Archetype", "Glitch Injector Archetype",
@@ -666,9 +763,9 @@ void GameEngine::setupEnemyForRoom(const RoomNode& room) {
         enemy.name = room.label;
         enemy.archetype = archs[roll];
         enemy.subtitle = subs[roll];
-        int baseHp = currentAct == 1 ? 320 : (currentAct == 2 ? 1020 : 1450);
-        enemy.maxHp = baseHp + room.layer * 20 * currentAct + randomBelow(35);
-        enemy.armor = roll == 1 ? 20 * currentAct : 0;
+        int baseHp = NORMAL_HP[currentAct - 1];
+        enemy.maxHp = baseHp + room.layer * (baseHp / 12) + randomBelow(baseHp / 10);
+        enemy.armor = roll == 1 ? ARMOR_SETUP[currentAct - 1] / 2 : 0;
     }
     enemy.hp = enemy.maxHp;
     activeEnemy = enemy;
@@ -683,7 +780,7 @@ string GameEngine::describeIntent(const Intent& intent) const {
         return "Injects a Glitch card into " + where + " and deals " + v + " damage.";
     }
     if (intent.effect == "DRAIN") return "Removes 1 discard charge and deals " + v + " damage.";
-    if (intent.effect == "SIPHON") return "Attacks for " + v + " and heals itself by " + to_string(40 * currentAct) + ".";
+    if (intent.effect == "SIPHON") return "Attacks for " + v + " and heals itself by " + to_string(SIPHON_HEAL_PER_ACT * currentAct) + ".";
     if (intent.effect == "SHATTER") return "Burns 1 card from your hand and attacks for " + v + ".";
     if (intent.effect == "ROTATE") return "Spins the Debuff Wheel an extra notch and deals " + v + " damage.";
     return v;
@@ -691,11 +788,13 @@ string GameEngine::describeIntent(const Intent& intent) const {
 
 void GameEngine::setupEnemyIntents(const Enemy& enemy) {
     intents.clear();
-    int actScale = currentAct;
-    int tierBonus = enemy.tier == "BOSS" ? 6 : (enemy.tier == "ELITE" ? 3 : 0);
-    int atkLight = 6 + actScale * 6 + tierBonus;
-    int atkHeavy = 9 + actScale * 9 + tierBonus;
-    int armorGain = 25 * actScale + (enemy.tier == "BOSS" ? 45 : (enemy.tier == "ELITE" ? 20 : 0));
+    int a = currentAct - 1;
+    bool boss = enemy.tier == "BOSS";
+    bool elite = enemy.tier == "ELITE";
+    int moderate = MODERATE_HIT[a] + (boss ? 3 : (elite ? 2 : 0));
+    int spike = SPIKE_HIT[a] + (boss ? 6 : (elite ? 4 : 0));
+    int light = SETUP_HIT[a];
+    int armorGain = ARMOR_SETUP[a] + (boss ? ARMOR_SETUP[a] : (elite ? ARMOR_SETUP[a] / 2 : 0));
 
     DynamicArray<Intent> list;
     auto pushIntent = [&](int id, const string& name, const string& effect, int val) {
@@ -709,34 +808,30 @@ void GameEngine::setupEnemyIntents(const Enemy& enemy) {
     };
 
     if (enemy.archetype == "TYRANT") {
-        pushIntent(1, "Stack Cleave", "ATTACK", atkHeavy + 4);
-        pushIntent(2, "Corrupt Heap", "CURSE", atkLight);
+        pushIntent(1, "Stack Cleave", "ATTACK", moderate);
+        pushIntent(2, "Corrupt Heap", "CURSE", light);
         pushIntent(3, "Iron Compiler", "ARMOR", armorGain);
-        pushIntent(4, "Null Siphon", "ATTACK", atkHeavy + 8);
+        pushIntent(4, "Null Siphon", "ATTACK", spike + 4);
     } else if (enemy.archetype == "CORRUPTOR") {
-        pushIntent(1, "Bit Rot", "CURSE", atkLight);
-        pushIntent(2, "Pulse Strike", "ATTACK", atkHeavy);
-        pushIntent(3, "Cache Drain", "DRAIN", atkLight - 2);
+        pushIntent(1, "Cache Drain", "DRAIN", moderate);
+        pushIntent(2, "Bit Rot", "CURSE", light);
+        pushIntent(3, "Pulse Strike", "ATTACK", spike);
     } else if (enemy.archetype == "SENTINEL") {
-        pushIntent(1, "Bastion Shell", "ARMOR", armorGain);
-        pushIntent(2, "Shield Slam", "ATTACK", atkHeavy);
-        pushIntent(3, "Counter Strike", "ATTACK", atkLight);
+        pushIntent(1, "Counter Strike", "ATTACK", moderate);
+        pushIntent(2, "Bastion Shell", "ARMOR", armorGain);
+        pushIntent(3, "Shield Slam", "ATTACK", spike);
     } else if (enemy.archetype == "VAMPIRE") {
-        pushIntent(1, "Leech Bite", "SIPHON", atkLight + 2);
-        pushIntent(2, "Crimson Slash", "ATTACK", atkHeavy);
-        pushIntent(3, "Shatter Hand", "SHATTER", atkLight - 2);
+        pushIntent(1, "Leech Bite", "SIPHON", moderate);
+        pushIntent(2, "Shatter Hand", "SHATTER", light);
+        pushIntent(3, "Crimson Slash", "ATTACK", spike);
     } else {
-        pushIntent(1, "Crushing Blow", "ATTACK", atkHeavy);
-        pushIntent(2, "Brutal Swipe", "ATTACK", atkLight);
-        pushIntent(3, "War Brace", "ARMOR", armorGain);
+        pushIntent(1, "Brutal Swipe", "ATTACK", moderate);
+        pushIntent(2, "War Brace", "ARMOR", armorGain / 2);
+        pushIntent(3, "Crushing Blow", "ATTACK", spike + 2);
     }
-    if (enemy.tier == "ELITE" || enemy.tier == "BOSS") pushIntent(9, "Wheel Spin", "ROTATE", atkLight);
+    if (elite || boss) pushIntent(9, "Wheel Spin", "ROTATE", light);
 
-    int startOffset = randomBelow(list.size());
-    for (int i = 0; i < list.size(); i++) {
-        int idx = (startOffset + i) % list.size();
-        intents.enqueue(list[idx], list.size() - i);
-    }
+    for (int i = 0; i < list.size(); i++) intents.enqueue(list[i], list.size() - i);
     lowestIntentPriority = 1;
 }
 
@@ -768,7 +863,6 @@ void GameEngine::startCombat(const RoomNode& room) {
     roundScore = 0;
     handsLeft = 99;
     discardsLeft = BASE_DISCARDS + extraDiscards;
-    diamondGoldThisCombat = 0;
     setupEnemyForRoom(room);
     targetScore = activeEnemy.maxHp;
     phaseName = "COMBAT";
@@ -819,7 +913,7 @@ void GameEngine::applyIntent(const Intent& intent) {
         if (discardsLeft > 0) discardsLeft--;
     } else if (intent.effect == "SIPHON") {
         dmg = intent.value;
-        activeEnemy.hp += 40 * currentAct;
+        activeEnemy.hp += SIPHON_HEAL_PER_ACT * currentAct;
         if (activeEnemy.hp > activeEnemy.maxHp) activeEnemy.hp = activeEnemy.maxHp;
     } else if (intent.effect == "ROTATE") {
         dmg = intent.value;
@@ -945,6 +1039,33 @@ double GameEngine::comboIntensity(long long score) const {
     return 0.15 + 0.35 * (double)score / 300.0;
 }
 
+static void markScoringCards(const DynamicArray<Card>& played, const string& handName, bool* scoring) {
+    int n = played.size();
+    int counts[15];
+    for (int r = 0; r < 15; r++) counts[r] = 0;
+    for (int i = 0; i < n; i++) {
+        scoring[i] = false;
+        if (!isGlitchCard(played[i])) counts[played[i].rank]++;
+    }
+    if (handName == "STRAIGHT" || handName == "FLUSH" || handName == "FULL_HOUSE" || handName == "STRAIGHT_FLUSH") {
+        for (int i = 0; i < n; i++) scoring[i] = !isGlitchCard(played[i]);
+        return;
+    }
+    if (handName == "HIGH_CARD") {
+        int best = -1;
+        for (int i = 0; i < n; i++) {
+            if (isGlitchCard(played[i])) continue;
+            if (best < 0 || played[i].rank > played[best].rank) best = i;
+        }
+        if (best >= 0) scoring[best] = true;
+        return;
+    }
+    int need = 2;
+    if (handName == "THREE_OF_A_KIND") need = 3;
+    if (handName == "FOUR_OF_A_KIND") need = 4;
+    for (int i = 0; i < n; i++) scoring[i] = !isGlitchCard(played[i]) && counts[played[i].rank] == need;
+}
+
 void GameEngine::evaluateSelection(const DynamicArray<int>& indices, DynamicArray<ScoreEvent>* outEvents,
                                    HandPreview& out, string& outInfix, long long& outFinalChips,
                                    long long& outFinalMult) const {
@@ -978,12 +1099,11 @@ void GameEngine::evaluateSelection(const DynamicArray<int>& indices, DynamicArra
     string chipTerms = to_string(rule.chips);
     pushEv("HAND", "BASE", -1, handName, rule.chips, rule.mult, running, running, 0.25);
 
-    int spadeCount = 0;
-    int clubCount = 0;
     int heartCount = 0;
-    int diamondCount = 0;
     int vampiricBonus = 0;
     int glitchCount = 0;
+    bool scoring[MAX_PLAY];
+    markScoringCards(played, handName, scoring);
 
     for (int i = 0; i < played.size(); i++) {
         const Card& card = played[i];
@@ -992,15 +1112,12 @@ void GameEngine::evaluateSelection(const DynamicArray<int>& indices, DynamicArra
             pushEv("CARD_DEBUFFED", "NONE", indices[i], "GLITCH", 0, 0, 0, running, 0.08);
             continue;
         }
+        if (!scoring[i]) continue;
         if (isDebuffed(card)) {
             pushEv("CARD_DEBUFFED", "NONE", indices[i], cardLabel(card), 0, 0, 0, running, 0.05);
             continue;
         }
-        int suitWeight = card.enhancement == "FOIL" ? 2 : 1;
-        if (card.suit == 0) spadeCount += suitWeight;
-        else if (card.suit == 1) heartCount += suitWeight;
-        else if (card.suit == 2) diamondCount += suitWeight;
-        else if (card.suit == 3) clubCount += suitWeight;
+        if (card.suit == 1) heartCount++;
         if (card.enhancement == "VAMPIRIC") vampiricBonus += 3;
 
         int value = cardChips(card);
@@ -1039,7 +1156,7 @@ void GameEngine::evaluateSelection(const DynamicArray<int>& indices, DynamicArra
                 matches = held;
             } else {
                 for (int i = 0; i < played.size(); i++) {
-                    if (!isGlitchCard(played[i]) && played[i].suit == relic.suit && !isDebuffed(played[i])) matches++;
+                    if (scoring[i] && played[i].suit == relic.suit && !isDebuffed(played[i])) matches++;
                 }
             }
             if (matches > 0) {
@@ -1147,28 +1264,18 @@ void GameEngine::evaluateSelection(const DynamicArray<int>& indices, DynamicArra
         walk = walk->next;
     }
 
-    int bonusSpadeDmg = spadeCount * 8;
-    int bonusClubShield = clubCount * 5;
-    int bonusHeartHeal = heartCount + vampiricBonus + extraHeartHeal;
-    int goldRoomLeft = MAX_DIAMOND_GOLD_PER_COMBAT - diamondGoldThisCombat;
-    int bonusDiamondGold = diamondCount < goldRoomLeft ? diamondCount : (goldRoomLeft > 0 ? goldRoomLeft : 0);
-
-    long long strikeDamage = running + bonusSpadeDmg;
-    long long baseGuardShield = running > 0 ? (long long)(1.2 * sqrt((double)running)) : 0;
-    if (baseGuardShield < 6) baseGuardShield = 6;
-    long long guardShield = baseGuardShield + bonusClubShield + guardRelicBonus;
-    long long guardCounter = (running * 35) / 100 + spadeCount * 4;
+    long long guardShield = GUARD_BASE_SHIELD + (running > 0 ? running / GUARD_POWER_DIVISOR : 0) + guardRelicBonus;
 
     out.valid = true;
     out.handName = handName;
     out.basePower = running;
-    out.strikeDamage = strikeDamage;
+    out.strikeDamage = running;
     out.guardShield = guardShield;
-    out.guardCounter = guardCounter;
-    out.bonusSpadeDmg = bonusSpadeDmg;
-    out.bonusClubShield = bonusClubShield;
-    out.bonusHeartHeal = bonusHeartHeal;
-    out.bonusDiamondGold = bonusDiamondGold;
+    out.guardCounter = 0;
+    out.bonusSpadeDmg = 0;
+    out.bonusClubShield = 0;
+    out.bonusHeartHeal = vampiricBonus + extraHeartHeal;
+    out.bonusDiamondGold = 0;
     out.glitchCount = glitchCount;
     out.sortedBonusActive = sortedTriggered;
     out.infix = expr;
@@ -1239,16 +1346,8 @@ ActionResult GameEngine::playHand(const DynamicArray<int>& indices, const string
     emit("SCORE", "NONE", -1, preview.handName + " · " + stance, chips, mult, handScore, handScore,
          comboIntensity(handScore));
 
-    long long dealt = 0;
-    int gainedShield = 0;
-    if (stance == "STRIKE") {
-        dealt = preview.strikeDamage;
-        int minorClubShield = (preview.bonusClubShield / 5) * 2;
-        if (minorClubShield > 0) gainedShield = minorClubShield;
-    } else {
-        dealt = preview.guardCounter;
-        gainedShield = (int)preview.guardShield;
-    }
+    long long dealt = stance == "STRIKE" ? preview.strikeDamage : 0;
+    int gainedShield = stance == "GUARD" ? (int)preview.guardShield : 0;
 
     if (gainedShield > 0) {
         shield += gainedShield;
@@ -1263,26 +1362,20 @@ ActionResult GameEngine::playHand(const DynamicArray<int>& indices, const string
             emit("HEAL", "NONE", -1, "+" + to_string(actualHeal) + " HP", 0, 0, actualHeal, roundScore, 0.25);
         }
     }
-    if (preview.bonusDiamondGold > 0) {
-        goldCount += preview.bonusDiamondGold;
-        diamondGoldThisCombat += preview.bonusDiamondGold;
-        emit("GOLD_BONUS", "NONE", -1, "+" + to_string(preview.bonusDiamondGold) + "g Diamonds", 0, 0,
-             preview.bonusDiamondGold, roundScore, 0.2);
+    if (dealt > 0) {
+        long long remainingDmg = dealt;
+        int armorBroken = 0;
+        if (activeEnemy.armor > 0) {
+            armorBroken = remainingDmg <= activeEnemy.armor ? (int)remainingDmg : activeEnemy.armor;
+            activeEnemy.armor -= armorBroken;
+            remainingDmg -= armorBroken;
+        }
+        int enemyHpDmg = remainingDmg <= activeEnemy.hp ? (int)remainingDmg : activeEnemy.hp;
+        activeEnemy.hp -= enemyHpDmg;
+        roundScore = activeEnemy.maxHp - activeEnemy.hp;
+        emit("ENEMY_HIT", "NONE", -1, "STRIKE " + to_string(dealt) + " DMG", armorBroken, 0, dealt, roundScore,
+             comboIntensity(dealt));
     }
-
-    long long remainingDmg = dealt;
-    int armorBroken = 0;
-    if (activeEnemy.armor > 0 && remainingDmg > 0) {
-        armorBroken = remainingDmg <= activeEnemy.armor ? (int)remainingDmg : activeEnemy.armor;
-        activeEnemy.armor -= armorBroken;
-        remainingDmg -= armorBroken;
-    }
-    int enemyHpDmg = remainingDmg <= activeEnemy.hp ? (int)remainingDmg : activeEnemy.hp;
-    activeEnemy.hp -= enemyHpDmg;
-    roundScore = activeEnemy.maxHp - activeEnemy.hp;
-
-    string dmgLabel = stance == "STRIKE" ? "STRIKE " + to_string(dealt) + " DMG" : "COUNTER " + to_string(dealt) + " DMG";
-    emit("ENEMY_HIT", "NONE", -1, dmgLabel, armorBroken, 0, dealt, roundScore, comboIntensity(dealt));
 
     PlayedHand record;
     record.id = nextPlayedId++;
@@ -1324,7 +1417,7 @@ ActionResult GameEngine::playHand(const DynamicArray<int>& indices, const string
             emit("BLIND_CLEARED", "NONE", room.id, activeEnemy.name, 0, 0, activeEnemy.maxHp, totalScore, 0.72);
         }
         emit("REWARD", "NONE", room.id, "+" + to_string(goldReward) + " gold", 0, 0, goldReward, totalScore, 0.2);
-        openRewardOffer(activeEnemy.name + " Defeated", goldReward, elite || boss, boss);
+        openRewardOffer(activeEnemy.name + " Defeated", goldReward, elite || boss, boss, elite || boss);
         return ActionResult();
     }
 
@@ -1338,15 +1431,15 @@ ActionResult GameEngine::playHand(const DynamicArray<int>& indices, const string
         return ActionResult();
     }
 
-    if (combatRound % 2 == 1 && discardsLeft < BASE_DISCARDS + extraDiscards) {
-        discardsLeft++;
-    }
     beginTurnShield();
     drawToLimit();
     return ActionResult();
 }
 
-void GameEngine::openRewardOffer(const string& sourceTitle, int goldEarned, bool isEliteOrBoss, bool actCleared) {
+static bool isMultiplierRelic(const Relic& relic) { return relic.effect == "X_MULT" || relic.effect == "SMALL_HAND_X"; }
+
+void GameEngine::openRewardOffer(const string& sourceTitle, int goldEarned, bool isEliteOrBoss, bool actCleared,
+                                 bool allowMultipliers) {
     reward = RewardOffer();
     reward.active = true;
     reward.sourceTitle = sourceTitle;
@@ -1365,13 +1458,14 @@ void GameEngine::openRewardOffer(const string& sourceTitle, int goldEarned, bool
         for (int i = 0; i < bstOrdered.size(); i++) {
             if (bstOrdered[i].kind != "RELIC") continue;
             if (ownsRelic(bstOrdered[i].id) || bstOrdered[i].id == avoidId) continue;
-            if (bstOrdered[i].cost >= minCostFloor || candidates.size() < 3) {
-                candidates.pushBack(relicById(bstOrdered[i].id));
-            }
+            Relic relic = relicById(bstOrdered[i].id);
+            if (!allowMultipliers && isMultiplierRelic(relic)) continue;
+            if (bstOrdered[i].cost >= minCostFloor || candidates.size() < 3) candidates.pushBack(relic);
         }
         if (candidates.isEmpty()) {
             for (int i = 0; i < relicCatalog.size(); i++) {
-                if (!ownsRelic(relicCatalog[i].id) && relicCatalog[i].id != avoidId) {
+                if (!ownsRelic(relicCatalog[i].id) && relicCatalog[i].id != avoidId &&
+                    (allowMultipliers || !isMultiplierRelic(relicCatalog[i]))) {
                     candidates.pushBack(relicCatalog[i]);
                 }
             }
@@ -1382,8 +1476,8 @@ void GameEngine::openRewardOffer(const string& sourceTitle, int goldEarned, bool
 
     const char* enhPool[3] = {"REINFORCED", "FOIL", "VAMPIRIC"};
     const char* enhDesc[3] = {"Reinforced: +8 bonus Chips permanently.",
-                              "Foil: +12 bonus Chips and double Suit triggers.",
-                              "Vampiric: +4 Chips and +3 Lifesteal HP on play."};
+                              "Foil: +12 bonus Chips when it scores.",
+                              "Vampiric: +4 Chips and heals 3 HP when it scores."};
 
     int optId = 0;
     int firstRelicId = -1;
@@ -1937,7 +2031,7 @@ ShopItem GameEngine::makeShopItem() {
         item.cost = e == 1 ? 6 : 5;
         item.card = c;
         item.description = e == 0 ? "Insert Reinforced card (+8 Chips) into your persistent deck."
-                                  : (e == 1 ? "Insert Foil card (+12 Chips, 2x Suit bonus) into deck."
+                                  : (e == 1 ? "Insert Foil card (+12 Chips when it scores) into deck."
                                             : "Insert Vampiric card (+4 Chips, +3 Heal) into deck.");
         return item;
     }
@@ -2148,7 +2242,7 @@ ActionResult GameEngine::moveTo(int nodeId) {
         int bonusGold = 8 + currentAct * 4;
         goldCount += bonusGold;
         emit("ENTER_TREASURE", "NONE", nodeId, room.label, 0, 0, bonusGold, totalScore, 0.45);
-        openRewardOffer(room.label + " Vault", bonusGold, true, false);
+        openRewardOffer(room.label + " Vault", bonusGold, true, false, false);
     } else {
         startCombat(room);
     }
@@ -2170,7 +2264,6 @@ CombatView GameEngine::combat() const {
     view.discardsLeft = discardsLeft;
     view.round = combatRound;
     view.sortedThisTurn = sortedThisTurn;
-    view.diamondGoldEarned = diamondGoldThisCombat;
     return view;
 }
 
